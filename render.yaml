@@ -1,29 +1,86 @@
+# FitConnect on Render's free plan. In Render: New > Blueprint, then choose this repository.
+# Render asks for the values marked "sync: false". The database is a free one from neon.com.
+#
+# Every free web service has a public address, so app and profile accept only requests that carry GATEWAY_KEY,
+# which the gateway adds. There is no Kafka here: messages go to the inbox directly.
+envVarGroups:
+  - name: fitconnect-shared
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GATEWAY_KEY
+        generateValue: true
+      # Free machines have little memory and a tenth of a processor, so start-up matters more than top speed.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xss512k
+
 services:
+  - type: keyvalue
+    name: fitconnect-limits
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
+  # The address to share with people.
   - type: web
     name: fitconnect
     runtime: docker
     plan: free
+    region: singapore
+    rootDir: gateway
     healthCheckPath: /actuator/health
     envVars:
-      - key: DB_URL        # jdbc:postgresql://<neon-host>/<db>?sslmode=require
+      - fromGroup: fitconnect-shared
+      - key: APP_URL
+        fromService: { type: web, name: fitconnect-app, envVarKey: RENDER_EXTERNAL_URL }
+      - key: PROFILE_URL
+        fromService: { type: web, name: fitconnect-profile, envVarKey: RENDER_EXTERNAL_URL }
+      - key: REDIS_HOST
+        fromService: { type: keyvalue, name: fitconnect-limits, property: host }
+      - key: REDIS_PORT
+        fromService: { type: keyvalue, name: fitconnect-limits, property: port }
+      # Render only adds to X-Forwarded-For, so a visitor can fake it. Cloudflare, in front, always sets this one.
+      - key: CLIENT_ADDRESS_HEADER
+        value: CF-Connecting-IP
+
+  - type: web
+    name: fitconnect-app
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    buildFilter:
+      ignoredPaths: [gateway/**, profile/**, README.md]
+    envVars:
+      - fromGroup: fitconnect-shared
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_URL        # jdbc:postgresql://<neon-host>/<database>?sslmode=require
         sync: false
       - key: DB_USER
         sync: false
       - key: DB_PASSWORD
         sync: false
+
+  - type: web
+    name: fitconnect-profile
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: profile
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: fitconnect-shared
       - key: DB_POOL_SIZE
-        value: "5"
-      - key: JWT_SECRET
+        value: "3"
+      - key: DB_URL        # the same three values as for fitconnect-app
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
         sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
-        sync: false
-      - key: RAZORPAY_KEY_ID
-        sync: false
-      - key: RAZORPAY_KEY_SECRET
-        sync: false
-      - key: LLM_API_KEY
-        sync: false
-      - key: LLM_MODEL
         sync: false

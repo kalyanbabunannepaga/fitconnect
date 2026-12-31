@@ -35,6 +35,13 @@ On a Linux server with Docker, 4 GB of memory and ports 80 and 443 open:
 This builds and starts everything with HTTPS. Without a domain the site gets a free name from sslip.io, such as
 `https://203-0-113-7.sslip.io`. The admin login is in `.env` on the server. Run it again to update.
 
+### Or on Render, free and without a card
+
+`render.yaml` describes all three services and Redis. In Render choose New > Blueprint and this repository, then
+fill in the database address from [Neon](https://neon.com) and an admin login. Differences from the full setup:
+it sleeps after 15 idle minutes and wakes slowly, there is no Kafka, and email codes are off because Render's free
+plan blocks mail.
+
 ## How it works
 
 ```mermaid
@@ -124,6 +131,7 @@ The glass theme changes Bootstrap through its CSS variables.
 - `run.sh` creates private database and Redis passwords in `.env`, which is not committed.
 - Only the gateway is reachable from outside the Docker network. Monitoring addresses other than the health
   check are closed in the service too.
+- Where services have public addresses (Render), they refuse requests that did not come through the gateway.
 - There is no default database password; the app does not start its database without one.
 - The address that approves a simulated payment does not exist when Razorpay keys are set.
 - Messages to the front desk, chats, bookings, plans and demo runs are limited per person, and chat history is

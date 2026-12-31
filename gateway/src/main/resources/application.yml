@@ -2,6 +2,10 @@ server:
   port: ${PORT:8080}
 app:
   jwt-secret: ${JWT_SECRET:}
+  # The header in which a trusted proxy writes the visitor's address. Leave it empty unless that proxy always
+  # replaces what the visitor sent, or anyone could get round the login limits.
+  client-address-header: ${CLIENT_ADDRESS_HEADER:}
+  services: ${APP_URL:http://localhost:8081},${PROFILE_URL:http://localhost:8082}
 spring:
   data:
     redis:
@@ -16,6 +20,8 @@ spring:
             - name: RequestSize
               args:
                 maxSize: 100KB
+            # Replaces anything a visitor sent under this name.
+            - SetRequestHeader=X-Gateway-Key, ${GATEWAY_KEY:none}
           # Each limit is a bucket of tokens that refills every second.
           routes:
             # log-in, sign-up and email codes: 10 a minute per address
