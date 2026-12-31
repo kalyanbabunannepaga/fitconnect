@@ -1,0 +1,17 @@
+<section class="card glass">
+  <div class="card-body">
+    <h2 class="h5 mb-3">Coming up</h2>
+    @for (s of slots(); track s.id) {
+      <div class="d-flex justify-content-between gap-3 py-2 border-bottom">
+        <div>
+          <span class="d-block fw-semibold">{{ s.title }}</span>
+          <span class="small text-body-secondary">{{ day(s.startsAt) }}, {{ time(s.startsAt) }}</span>
+        </div>
+        <span class="small text-body-secondary text-nowrap">{{ s.capacity - s.booked }} spots</span>
+      </div>
+    } @empty {
+      <p class="text-body-secondary">No classes are scheduled yet.</p>
+    }
+    <a class="btn btn-outline-primary w-100 mt-3" routerLink="/classes">See the timetable</a>
+  </div>
+</section>

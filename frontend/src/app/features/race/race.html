@@ -1,0 +1,43 @@
+<div class="card glass text-center">
+  <div class="card-body p-4 p-md-5">
+    <h1 class="h2">200 people. 20 seats.</h1>
+    <p class="text-body-secondary">Everyone taps Book at the same moment. Exactly 20 should get in.</p>
+
+    <div class="row my-4" aria-live="polite">
+      <div class="col"><strong class="d-block display-5 fw-semibold text-primary">{{ confirmed() }}</strong>seats held</div>
+      <div class="col"><strong class="d-block display-5 fw-semibold">{{ rejected() }}</strong>turned away</div>
+      <div class="col"><strong class="d-block display-5 fw-semibold">{{ result() ? result()!.millis + ' ms' : '–' }}</strong>server time</div>
+    </div>
+
+    <div class="dots mb-4" aria-hidden="true">
+      @for (dot of dots; track dot) {
+        <i [class.in]="dot < confirmed()" [class.out]="dot >= confirmed() && dot < confirmed() + rejected()"></i>
+      }
+    </div>
+
+    <button type="button" class="btn btn-primary" (click)="run()" [disabled]="running()">
+      {{ running() ? 'Running…' : result() ? 'Run again' : 'Start the race' }}
+    </button>
+    @if (error()) { <p class="text-danger mt-3" role="alert">{{ error() }}</p> }
+    @if (result(); as r) {
+      <p class="small text-body-secondary mt-3">Seats taken in the database: {{ r.seatsTaken }} of {{ r.seats }}.
+        The dots replay the totals returned by the server.</p>
+    }
+    <p class="mt-3 mb-0"><a href="/swagger-ui.html">API documentation</a></p>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-md-4"><section class="card glass h-100"><div class="card-body">
+    <h2 class="h6">No overselling</h2>
+    <p class="small text-body-secondary mb-0">A seat is taken with one conditional database update, so only 20 updates can succeed.</p>
+  </div></section></div>
+  <div class="col-md-4"><section class="card glass h-100"><div class="card-body">
+    <h2 class="h6">No double booking</h2>
+    <p class="small text-body-secondary mb-0">Each booking request carries a key. Sending it again returns the first booking.</p>
+  </div></section></div>
+  <div class="col-md-4"><section class="card glass h-100"><div class="card-body">
+    <h2 class="h6">No lost messages</h2>
+    <p class="small text-body-secondary mb-0">The event is saved with the booking, then delivered to Kafka by a separate relay.</p>
+  </div></section></div>
+</div>

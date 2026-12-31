@@ -1,0 +1,34 @@
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card glass h-100">
+      <div class="card-body p-4 d-flex flex-column">
+        <h2 class="h5 mb-3">Conversation</h2>
+        <div class="chat chat-tall flex-grow-1 mb-3" aria-live="polite">
+          @for (m of messages(); track m.id) {
+            <p class="bubble" [class.mine]="!m.fromAdmin">{{ m.body }}</p>
+          } @empty {
+            <p class="text-body-secondary">Ask about memberships, payments or class timings.</p>
+          }
+        </div>
+        <form class="input-group" (submit)="$event.preventDefault(); send()">
+          <input class="form-control" aria-label="Message" placeholder="Type a message" maxlength="1000" [formControl]="draft">
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+        @if (error()) { <p class="text-danger small mt-2 mb-0" role="alert">{{ error() }}</p> }
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 vstack gap-3">
+    <section class="card glass">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Quick questions</h2>
+        <div class="vstack gap-2">
+          @for (q of questions; track q) {
+            <button type="button" class="btn btn-outline-primary btn-sm text-start" (click)="draft.setValue(q)">{{ q }}</button>
+          }
+        </div>
+      </div>
+    </section>
+    <app-club-info />
+  </div>
+</div>

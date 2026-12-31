@@ -1,0 +1,11 @@
+build/
+.gradle/
+.env
+*.log
+build-log.txt
+node_modules/
+dist/
+.angular/
+_to_delete/
+load-log*.txt
+.DS_Store

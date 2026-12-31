@@ -1,0 +1,6 @@
+.sample { padding: 1rem 1.25rem; border-radius: 1rem; color: #fff; background: linear-gradient(135deg, #0066cc, #7b3fe4); }
+.mark { width: 4rem; height: 4rem; margin: 0 auto 1rem; border-radius: 50%; color: #fff; font-size: 2rem; line-height: 4rem; animation: grow .35s ease-out; }
+.ok { background: #198754; }
+.no { background: #dc3545; }
+@keyframes grow { from { transform: scale(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mark { animation: none; } }

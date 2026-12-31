@@ -1,0 +1,43 @@
+<h1 class="h2 mb-3">Membership</h1>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card glass text-center h-100">
+      <div class="card-body p-4 p-md-5">
+        <h2 class="h5 mb-3">Your plan</h2>
+        @if (info(); as m) {
+          @if (m.active) {
+            <p><span class="badge rounded-pill text-bg-success">Active</span> until {{ day(m.validUntil!) }}</p>
+          } @else {
+            <p class="text-body-secondary">Members can book classes, reschedule and use the gym assistant.</p>
+          }
+          <p class="display-4 fw-semibold mb-0">₹{{ m.pricePaise / 100 }}</p>
+          <p class="text-body-secondary">for {{ m.days }} days</p>
+          <div class="d-grid gap-2">
+            @if (m.trialAvailable) {
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="trial()">Start {{ m.trialDays }}-day free trial</button>
+            }
+            <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="buy()">{{ m.active ? 'Renew early' : 'Get membership' }}</button>
+            @if (m.active) {
+              <button type="button" class="btn btn-link link-danger" [disabled]="busy()" (click)="cancel()">Cancel membership</button>
+            }
+          </div>
+        }
+        @if (status()) { <div class="alert alert-info mt-3 mb-0" role="status">{{ status() }}</div> }
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7 vstack gap-3">
+    <section class="card glass">
+      <div class="card-body p-4">
+        <h2 class="h5 mb-3">What members get</h2>
+        <div class="row g-3">
+          <div class="col-sm-6"><h3 class="h6 mb-1">Book classes</h3><p class="small text-body-secondary mb-0">Hold a place in any class that has room.</p></div>
+          <div class="col-sm-6"><h3 class="h6 mb-1">Reschedule</h3><p class="small text-body-secondary mb-0">Move a confirmed booking to another time of the same class.</p></div>
+          <div class="col-sm-6"><h3 class="h6 mb-1">Gym assistant</h3><p class="small text-body-secondary mb-0">Ask for classes and manage bookings by chat.</p></div>
+          <div class="col-sm-6"><h3 class="h6 mb-1">Talk to admin</h3><p class="small text-body-secondary mb-0">Send a question and get the reply in the app.</p></div>
+        </div>
+      </div>
+    </section>
+    <app-club-info />
+  </div>
+</div>

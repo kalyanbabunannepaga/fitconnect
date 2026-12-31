@@ -1,0 +1,53 @@
+<h1 class="h2 mb-3">My bookings</h1>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card glass h-100"><div class="card-body">
+    <span class="d-block h2 mb-0">{{ confirmed().length }}</span><span class="small text-body-secondary">Confirmed</span>
+  </div></div></div>
+  <div class="col-6 col-md-3"><div class="card glass h-100"><div class="card-body">
+    <span class="d-block h2 mb-0">{{ unpaid() }}</span><span class="small text-body-secondary">Waiting for payment</span>
+  </div></div></div>
+  <div class="col-md-6"><div class="card glass h-100"><div class="card-body">
+    @if (nextClass(); as n) {
+      <span class="d-block h5 mb-1">{{ n.title }}</span>
+      <span class="small text-body-secondary">Your next class · {{ day(n.startsAt) }}, {{ time(n.startsAt) }}</span>
+    } @else {
+      <span class="d-block h5 mb-1">Nothing booked yet</span><span class="small text-body-secondary">Your next class</span>
+    }
+  </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+@if (status()) { <div class="alert alert-info" role="status">{{ status() }}</div> }
+
+@for (b of bookings(); track b.id) {
+  <article class="card glass mb-3">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+      <div class="me-auto">
+        <h2 class="h5 mb-1">{{ b.title }}</h2>
+        <p class="small text-body-secondary mb-0">{{ day(b.startsAt) }}, {{ time(b.startsAt) }} · Coach {{ b.trainer }}</p>
+      </div>
+      <span class="badge rounded-pill" [class]="b.status === 'CONFIRMED' ? 'text-bg-success' : 'text-bg-secondary'">{{ b.status }}</span>
+      @if (b.status === 'PENDING') { <button type="button" class="btn btn-sm btn-primary" (click)="pay(b)">Pay now</button> }
+      @if (b.status === 'CONFIRMED') {
+        <select #target class="form-select form-select-sm w-auto" [attr.aria-label]="'Move ' + b.title" (change)="move(b, target)">
+          <option value="">Reschedule to…</option>
+          @for (s of options(b); track s.id) { <option [value]="s.id">{{ day(s.startsAt) }}, {{ time(s.startsAt) }}</option> }
+        </select>
+      }
+      @if (b.status === 'CONFIRMED' || b.status === 'PENDING') {
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="cancel(b)">Cancel</button>
+      }
+    </div>
+  </article>
+} @empty {
+  <div class="card glass"><div class="card-body text-center py-5">
+    <p class="h5">No bookings yet</p>
+    <p class="text-body-secondary">Pick a class and your place is held while you pay.</p>
+    <a class="btn btn-primary" routerLink="/classes">Book a class</a>
+  </div></div>
+}
+  </div>
+  <div class="col-lg-4"><app-upcoming-classes /></div>
+</div>

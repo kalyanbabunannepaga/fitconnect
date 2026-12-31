@@ -1,0 +1,38 @@
+@if (open()) {
+  <div class="card glass bot" role="dialog" aria-label="Gym assistant" (keydown.escape)="open.set(false)">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <app-assistant-icon class="bot-avatar" />
+        <div><span class="d-block fw-semibold">Gym assistant</span><span class="small text-body-secondary">Automated</span></div>
+      </div>
+      <button type="button" class="btn-close" aria-label="Close chat" (click)="open.set(false)"></button>
+    </div>
+    <div #list class="card-body chat" aria-live="polite">
+      @for (t of lines(); track $index; let last = $last) {
+        <p class="bubble" [class.mine]="t.role === 'user'">{{ t.text }}</p>
+        @if (last && !busy() && t.choices?.length) {
+          <div class="d-flex flex-wrap gap-2">
+            @for (c of t.choices; track c.send) {
+              <button type="button" class="btn btn-sm btn-outline-primary text-start" (click)="choose(c)">{{ c.label }}</button>
+            }
+          </div>
+        }
+      }
+      @if (busy()) {
+        <p class="bubble" aria-label="Typing"><span class="spinner-grow spinner-grow-sm text-secondary"></span></p>
+      }
+    </div>
+    @if (member()) {
+      <div class="card-footer">
+        <form class="input-group" (submit)="send($event, box)">
+          <input #box class="form-control" aria-label="Message" placeholder="Type a message" maxlength="500" autocomplete="off">
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">Send</button>
+        </form>
+      </div>
+    }
+  </div>
+} @else {
+  <button type="button" class="btn btn-primary fab" aria-label="Open gym assistant" title="Gym assistant" (click)="show()">
+    <app-assistant-icon />
+  </button>
+}

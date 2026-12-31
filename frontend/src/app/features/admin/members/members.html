@@ -1,0 +1,27 @@
+<section class="card glass mb-3">
+  <div class="card-body">
+    <h2 class="h5">Members</h2>
+    @if (status()) { <div class="alert alert-info py-2" role="status">{{ status() }}</div> }
+    <input class="form-control mb-3" type="search" aria-label="Search members" placeholder="Search by name or email"
+           (input)="search.set($any($event.target).value)">
+    <ul class="list-group list-group-flush">
+      @for (m of shown(); track m.id) {
+        <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+          <span class="me-auto">
+            <span class="d-block fw-semibold">{{ m.name }}
+              @if (m.blocked) { <span class="badge text-bg-danger ms-1">blocked</span> }
+            </span>
+            <span class="d-block small text-body-secondary">{{ m.email }} ·
+              @if (until().get(m.email); as end) { member until {{ day(end) }} } @else { no membership }
+            </span>
+          </span>
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="grant(m)">+30 days</button>
+          <button type="button" class="btn btn-sm" [class.btn-outline-danger]="!m.blocked"
+                  [class.btn-outline-secondary]="m.blocked" (click)="toggleBlock(m)">{{ m.blocked ? 'Unblock' : 'Block' }}</button>
+        </li>
+      } @empty {
+        <li class="list-group-item text-body-secondary">No members found.</li>
+      }
+    </ul>
+  </div>
+</section>

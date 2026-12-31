@@ -1,0 +1,36 @@
+<nav class="navbar navbar-expand-lg sticky-top glass glass-bar" aria-label="Main">
+  <div class="container">
+    <a class="navbar-brand text-decoration-none p-0" routerLink="/" (click)="close()">
+      Fit<span class="text-primary">Connect</span>
+    </a>
+    <button type="button" class="navbar-toggler" aria-label="Menu" aria-controls="menu"
+            [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div id="menu" class="collapse navbar-collapse" [class.show]="expanded()">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+        @for (tab of tabs(); track tab.page) {
+          <li class="nav-item">
+            <a class="nav-link text-decoration-none" [routerLink]="['/', tab.page]" routerLinkActive="active"
+               ariaCurrentWhenActive="page" (click)="close()">
+              @if (tab.page === 'profile' && avatar.photo(); as photo) {
+                <img class="rounded-circle me-1" [src]="photo" width="22" height="22" alt="">
+              }
+              {{ tab.label }}
+              @if (tab.page === 'messages' && inbox.unread(); as count) {
+                <span class="badge rounded-pill text-bg-danger ms-1">{{ count }}<span class="visually-hidden"> unread</span></span>
+              }
+            </a>
+          </li>
+        }
+        <li class="nav-item ms-lg-2">
+          @if (auth.session()) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="logout()">Log out</button>
+          } @else {
+            <a class="btn btn-sm btn-primary" routerLink="/login" (click)="close()">Log in</a>
+          }
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>

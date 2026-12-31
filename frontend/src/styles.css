@@ -1,0 +1,134 @@
+/*
+ * Theme on top of Bootstrap. Colours and shapes are changed through Bootstrap's
+ * CSS variables; the only custom classes are for glass, chat and the race dots.
+ */
+:root {
+  --bs-primary: #0066cc;
+  --bs-primary-rgb: 0, 102, 204;
+  --bs-link-color: #0066cc;
+  --bs-link-color-rgb: 0, 102, 204;
+  --bs-body-font-family: 'Inter Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --bs-body-color: #1d1d1f;
+  --bs-body-bg: #e9e6fb;
+  --bs-secondary-color: rgb(29 29 31 / .8);
+  --bs-border-radius: .75rem;
+  --bs-border-radius-lg: 1rem;
+  --glass-bg: linear-gradient(135deg, rgb(255 255 255 / .58), rgb(255 255 255 / .28));
+  --glass-edge: rgb(255 255 255 / .85);
+  --glass-shadow: 0 8px 32px rgb(31 45 90 / .10), inset 0 1px 0 rgb(255 255 255 / .8);
+}
+
+body { min-height: 100vh; letter-spacing: -.01em; }
+/* Glass needs something behind it: clear-edged colour circles that drift slowly and blur through the panels. */
+body::before, body::after { content: ''; position: fixed; inset: -10vmax; z-index: -1; pointer-events: none; }
+body::before {
+  background:
+    radial-gradient(circle at 16% 26%, #9fd0ff 0, #3b9dff 13vmax, transparent calc(13vmax + 2px)),
+    radial-gradient(circle at 82% 20%, #d3b0ff 0, #a866ff 11vmax, transparent calc(11vmax + 2px)),
+    radial-gradient(circle at 70% 78%, #ffc3a8 0, #ff8a5c 14vmax, transparent calc(14vmax + 2px)),
+    linear-gradient(135deg, #cfe6ff, #e9dcff 50%, #ffe3d6);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+body::after {
+  background:
+    radial-gradient(circle at 38% 72%, #a6efe7 0, #27d3c3 8vmax, transparent calc(8vmax + 2px)),
+    radial-gradient(circle at 56% 34%, #ffb0d0 0, #ff5fa2 6vmax, transparent calc(6vmax + 2px));
+  animation: drift 14s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift { from { transform: translate(-3vmax, -2vmax); } to { transform: translate(3vmax, 3vmax) scale(1.06); } }
+main { min-height: 70vh; }
+h1, h2, h3, .navbar-brand { font-weight: 700; letter-spacing: -.025em; }
+
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.card.glass, .modal-content.glass { --bs-card-border-radius: 1.25rem; border-radius: 1.25rem; }
+.card-header, .card-footer { background: transparent; }
+/* A pop-up sits on a dark backdrop, so it needs to be more solid to stay readable. */
+.modal-content.glass { --glass-bg: rgb(255 255 255 / .86); }
+.glass-bar { border-width: 0 0 1px; box-shadow: none; }
+.navbar-brand { color: var(--bs-body-color); }
+.navbar .nav-link.active { font-weight: 600; }
+
+.list-group { --bs-list-group-bg: transparent; --bs-list-group-active-bg: #0066cc; --bs-list-group-active-border-color: #0066cc; }
+.list-group.glass { border-radius: 1.25rem; overflow: hidden; }
+.list-group.glass > .list-group-item { border-width: 0 0 1px; }
+.list-group.glass > .list-group-item:last-child { border-bottom-width: 0; }
+
+.btn { --bs-btn-border-radius: 980px; --bs-btn-font-weight: 500; }
+.btn-sm { --bs-btn-border-radius: 980px; }
+.btn-lg { --bs-btn-border-radius: 980px; }
+.btn-primary {
+  --bs-btn-bg: #0066cc; --bs-btn-border-color: #0066cc;
+  --bs-btn-hover-bg: #0071e3; --bs-btn-hover-border-color: #0071e3;
+  --bs-btn-active-bg: #0058b0; --bs-btn-active-border-color: #0058b0;
+  --bs-btn-disabled-bg: #0066cc; --bs-btn-disabled-border-color: #0066cc;
+}
+.btn-outline-primary {
+  --bs-btn-color: #0066cc; --bs-btn-border-color: #0066cc;
+  --bs-btn-hover-bg: #0066cc; --bs-btn-hover-border-color: #0066cc;
+  --bs-btn-active-bg: #0058b0; --bs-btn-active-border-color: #0058b0;
+}
+.nav-pills { --bs-nav-pills-border-radius: 980px; --bs-nav-pills-link-active-bg: #0066cc; --bs-nav-link-color: var(--bs-body-color); }
+.form-control, .form-select { background-color: rgb(255 255 255 / .55); border-color: rgb(255 255 255 / .9); }
+
+.display-hero { font-size: clamp(2.75rem, 9vw, 6rem); line-height: 1.02; letter-spacing: -.045em; }
+.text-gradient { background: linear-gradient(90deg, #0066cc, #8a4fff 55%, #e8456b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lift { transition: transform .2s; }
+.lift:hover { transform: translateY(-4px); }
+.slot-time { min-width: 6.5rem; font-variant-numeric: tabular-nums; }
+
+.chat { display: flex; flex-direction: column; gap: .5rem; max-height: 20rem; overflow-y: auto; }
+.chat-tall { min-height: 18rem; max-height: 26rem; }
+.bubble { align-self: flex-start; max-width: 85%; margin: 0; padding: .55rem .9rem; border-radius: 1.1rem; background: rgb(120 120 128 / .14); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble.mine { align-self: flex-end; background: var(--bs-primary); color: #fff; }
+
+.fab { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; box-shadow: 0 10px 30px rgb(0 70 150 / .35); }
+.fab { width: 3.75rem; height: 3.75rem; display: grid; place-items: center; padding: 0; border-radius: 50%; font-size: 2rem; }
+.bot-avatar { width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; border-radius: 50%; background: var(--bs-primary); color: #fff; font-size: 1.5rem; }
+.bot { position: fixed; right: 1rem; bottom: 1rem; z-index: 1030; width: min(25rem, calc(100vw - 2rem)); height: min(38rem, calc(100dvh - 2rem)); }
+.bot.glass { --glass-bg: rgb(255 255 255 / .62); }
+.bot .chat { flex: 1; max-height: none; overscroll-behavior: contain; }
+@media (max-width: 500px) {
+  .bot { inset: 0; width: auto; height: auto; }
+  .bot.glass { border-radius: 0; }
+}
+
+.dots { display: grid; grid-template-columns: repeat(20, 1fr); gap: 5px; max-width: 500px; margin-inline: auto; }
+.dots i { aspect-ratio: 1; border-radius: 50%; background: #c7c7cc; transition: background .3s, transform .3s; }
+.dots i.in { background: var(--bs-primary); transform: scale(1.2); }
+.dots i.out { background: #e5e5ea; transform: scale(.7); }
+
+/* Floating sections: a deep, soft shadow, a gentle entrance and a small lift on hover. */
+main .card.glass, main .list-group.glass {
+  box-shadow: 0 2px 6px rgb(31 45 90 / .06), 0 18px 40px -12px rgb(31 45 90 / .22), inset 0 1px 0 rgb(255 255 255 / .9);
+  transition: translate .25s ease, box-shadow .25s ease;
+  animation: rise .45s ease backwards;
+}
+@media (hover: hover) {
+  main .card.glass:hover, main .list-group.glass:hover {
+    translate: 0 -4px;
+    box-shadow: 0 4px 10px rgb(31 45 90 / .08), 0 30px 55px -14px rgb(31 45 90 / .30), inset 0 1px 0 rgb(255 255 255 / .9);
+  }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* The top bar floats above the page. */
+.glass-bar { top: .75rem; margin: .75rem .75rem 0; border-width: 1px; border-radius: 1.75rem; box-shadow: 0 10px 30px -10px rgb(31 45 90 / .25), inset 0 1px 0 rgb(255 255 255 / .9); }
+
+/* Tabs: tinted on hover, filled when selected. */
+.navbar .navbar-nav .nav-link { padding: .4rem .9rem; border: 0; border-radius: 980px; transition: background-color .2s, color .2s, box-shadow .2s; }
+.navbar .navbar-nav .nav-link:hover { background: rgb(0 102 204 / .10); color: var(--bs-primary); }
+.navbar .navbar-nav .nav-link.active { background: var(--bs-primary); color: #fff; font-weight: 600; box-shadow: 0 6px 16px -4px rgb(0 102 204 / .55); }
+.nav-pills .nav-link:not(.active):hover { background: rgb(0 102 204 / .10); }
+.nav-pills .nav-link.active { box-shadow: 0 6px 16px -4px rgb(0 102 204 / .55); }
+@media (max-width: 991px) { .navbar .navbar-nav { padding-top: .5rem; } }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .bot.glass { --glass-bg: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

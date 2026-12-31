@@ -1,0 +1,66 @@
+@if (checkout.due(); as due) {
+  <div class="modal d-block" role="dialog" aria-modal="true" aria-labelledby="pay-title" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content glass">
+        <div class="modal-header">
+          <div class="me-auto">
+            <h2 id="pay-title" class="h5 mb-0">Demo payment gateway</h2>
+            <span class="small text-body-secondary">Test only. No money moves.</span>
+          </div>
+          <span class="h4 mb-0">₹{{ due.amount }}</span>
+        </div>
+        <div class="modal-body p-4">
+          @switch (step()) {
+            @case ('choose') {
+              <p class="small text-body-secondary">{{ due.what }}</p>
+              <div class="btn-group w-100 mb-3" role="group" aria-label="Payment method">
+                @for (m of methods; track m) {
+                  <button type="button" class="btn btn-outline-primary" [class.active]="method() === m"
+                          [attr.aria-pressed]="method() === m" (click)="method.set(m)">{{ m }}</button>
+                }
+              </div>
+              <div class="sample mb-3">
+                @switch (method()) {
+                  @case ('Card') { <span class="d-block fs-5">•••• •••• •••• 0000</span><span class="small">Sample card · nothing to type</span> }
+                  @case ('UPI') { <span class="d-block fs-5">member&#64;demo</span><span class="small">Sample UPI ID · nothing to type</span> }
+                  @default { <span class="d-block fs-5">Demo Bank</span><span class="small">Sample bank · nothing to type</span> }
+                }
+              </div>
+              <div class="d-grid gap-2">
+                <button type="button" class="btn btn-primary" (click)="pay(due)">Pay ₹{{ due.amount }}</button>
+                <button type="button" class="btn btn-outline-secondary" (click)="fail('The demo bank declined it.')">Try a failed payment</button>
+                <button type="button" class="btn btn-link" (click)="due.finish(false)">Cancel</button>
+              </div>
+            }
+            @case ('processing') {
+              <div class="text-center py-4" role="status">
+                <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+                <p class="mb-0">Processing payment…</p>
+              </div>
+            }
+            @case ('paid') {
+              <div class="text-center" role="status">
+                <div class="mark ok" aria-hidden="true">✓</div>
+                <p class="h5">Payment successful</p>
+                <p class="small text-body-secondary text-break">Reference {{ reference() }}</p>
+                <button type="button" class="btn btn-primary w-100" (click)="due.finish(true)">Done</button>
+              </div>
+            }
+            @case ('failed') {
+              <div class="text-center" role="alert">
+                <div class="mark no" aria-hidden="true">✕</div>
+                <p class="h5">Payment failed</p>
+                <p class="small text-body-secondary">{{ problem() }} Nothing was charged.</p>
+                <div class="d-grid gap-2">
+                  <button type="button" class="btn btn-primary" (click)="step.set('choose')">Try again</button>
+                  <button type="button" class="btn btn-link" (click)="due.finish(false)">Cancel</button>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop show"></div>
+}

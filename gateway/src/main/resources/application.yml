@@ -1,0 +1,80 @@
+server:
+  port: ${PORT:8080}
+app:
+  jwt-secret: ${JWT_SECRET:}
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          default-filters:
+            - name: RequestSize
+              args:
+                maxSize: 100KB
+          # Each limit is a bucket of tokens that refills every second.
+          routes:
+            # log-in, sign-up and email codes: 10 a minute per address
+            - id: login
+              uri: ${PROFILE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/auth/login,/api/auth/register,/api/auth/register/code,/api/auth/code,/api/auth/code/verify,/api/auth/password/reset
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@loginKey}"
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 6
+            - id: profile
+              uri: ${PROFILE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/auth/**,/api/profile,/api/profile/photo,/api/admin/members,/api/admin/members/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+            # chat: 20 a minute per member (it can cost money)
+            - id: assistant
+              uri: ${APP_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/assistant
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 3
+            # AI apps (MCP): 5 a second per member
+            - id: mcp
+              uri: ${APP_URL:http://localhost:8081}
+              predicates:
+                - Path=/mcp
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 20
+                    redis-rate-limiter.requestedTokens: 1
+            # everything else under /api: 20 a second, bursts of 40
+            - id: api
+              uri: ${APP_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+            # the web pages themselves
+            - id: web
+              uri: ${APP_URL:http://localhost:8081}
+              predicates:
+                - Path=/**

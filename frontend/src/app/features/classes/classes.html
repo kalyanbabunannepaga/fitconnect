@@ -1,0 +1,62 @@
+<h1 class="h2 mb-1">Timetable</h1>
+<p class="text-body-secondary mb-3">Pick a day, then a class. Times are India time.</p>
+
+@if (member() === false && !admin()) {
+  <div class="alert alert-warning">
+    Only members can book.
+    <a class="btn btn-link alert-link p-0 align-baseline" routerLink="/membership">Get a membership</a>
+  </div>
+}
+@if (status()) { <div class="alert alert-info" role="status">{{ status() }}</div> }
+
+<div class="row g-3">
+  <div class="col-lg-8">
+<ul class="nav nav-pills gap-2 mb-3" aria-label="Day">
+  @for (d of days(); track d) {
+    <li class="nav-item">
+      <button type="button" class="nav-link text-nowrap" [class.active]="d === current()"
+              [attr.aria-pressed]="d === current()" (click)="picked.set(d)">{{ label(d) }}</button>
+    </li>
+  }
+</ul>
+
+@for (part of parts(); track part.name) {
+  <h2 class="h5 mt-3 mb-2">{{ part.name }}</h2>
+  <div class="vstack gap-3">
+    @for (s of part.slots; track s.id) {
+      <article class="card glass">
+        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+          <span class="icon" aria-hidden="true">{{ info(s.title)?.icon ?? '🤸' }}</span>
+          <div class="details me-auto">
+            <div class="d-flex flex-wrap align-items-baseline gap-2">
+              <h3 class="h5 mb-0">{{ s.title }}</h3>
+              <span class="fw-semibold text-primary">{{ time(s.startsAt) }}</span>
+            </div>
+            <p class="small mb-1">{{ info(s.title)?.text }}</p>
+            <p class="small text-body-secondary mb-1">Coach {{ s.trainer }} · {{ s.capacity - s.booked }} of {{ s.capacity }} spots left</p>
+            @if (s.booked > 0) {
+              <div class="progress" role="progressbar" [attr.aria-label]="'Seats filled in ' + s.title"
+                   [attr.aria-valuenow]="s.booked" aria-valuemin="0" [attr.aria-valuemax]="s.capacity">
+                <div class="progress-bar" [style.width.%]="100 * s.booked / s.capacity"></div>
+              </div>
+            }
+          </div>
+          @if (held().has(s.id)) {
+            <span class="badge rounded-pill text-bg-success">✓ You're booked</span>
+          } @else if (!admin()) {
+            <button type="button" class="btn btn-sm btn-primary" [disabled]="busy() || s.booked >= s.capacity" (click)="book(s)">
+              {{ s.booked >= s.capacity ? 'Full' : member() === false ? 'Members only' : 'Book · ₹299' }}
+            </button>
+          }
+        </div>
+      </article>
+    }
+  </div>
+} @empty {
+  <p class="text-body-secondary">No upcoming classes on this day.</p>
+}
+  </div>
+  <div class="col-lg-4 vstack gap-3">
+    <app-club-info />
+  </div>
+</div>

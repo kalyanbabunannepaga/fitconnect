@@ -1,0 +1,43 @@
+server:
+  port: ${PORT:8080}
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fitconnect}
+    username: ${DB_USER:fitconnect}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  ai:
+    mcp:
+      server:
+        name: fitconnect
+        version: 1.0.0
+        # Each request stands alone, so any copy of the app can answer it.
+        protocol: STATELESS
+  threads:
+    virtual:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+    consumer:
+      auto-offset-reset: earliest
+# The API description and Swagger page are for development, so they are off unless API_DOCS=true.
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS:false}
+  swagger-ui:
+    enabled: ${API_DOCS:false}
+app:
+  outbox:
+    poll-ms: 1000
+    max-attempts: 5
+  jwt-secret: ${JWT_SECRET:}
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+  llm:
+    api-key: ${LLM_API_KEY:}
+    base-url: ${LLM_BASE_URL:https://api.groq.com/openai/v1}
+    model: ${LLM_MODEL:}

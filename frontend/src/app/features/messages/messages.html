@@ -1,0 +1,40 @@
+<h1 class="h2 mb-3">Messages</h1>
+<ul class="nav nav-pills gap-2 mb-3">
+  <li class="nav-item">
+    <button type="button" class="nav-link" [class.active]="tab() === 'updates'" [attr.aria-pressed]="tab() === 'updates'"
+            (click)="tab.set('updates')">
+      Updates
+      @if (inbox.newUpdates(); as count) { <span class="badge rounded-pill text-bg-danger ms-1">{{ count }}</span> }
+    </button>
+  </li>
+  <li class="nav-item">
+    <button type="button" class="nav-link" [class.active]="tab() === 'admin'" [attr.aria-pressed]="tab() === 'admin'"
+            (click)="tab.set('admin')">
+      Talk to admin
+      @if (inbox.newReplies(); as count) { <span class="badge rounded-pill text-bg-danger ms-1">{{ count }}</span> }
+    </button>
+  </li>
+</ul>
+
+@if (tab() === 'updates') {
+  <div class="row g-3">
+    <div class="col-lg-8">
+  <ul class="list-group glass">
+    @for (n of inbox.notices(); track n.id) {
+      <li class="list-group-item py-3">
+        <span class="d-block fw-semibold">{{ n.message }}</span>
+        <span class="small text-body-secondary">{{ day(n.createdAt) }}, {{ time(n.createdAt) }}</span>
+      </li>
+    } @empty {
+      <li class="list-group-item text-body-secondary">Updates about your bookings and admin replies arrive here.</li>
+    }
+  </ul>
+    </div>
+    <div class="col-lg-4 vstack gap-3">
+      <app-upcoming-classes />
+      <app-club-info />
+    </div>
+  </div>
+} @else {
+  <app-support />
+}

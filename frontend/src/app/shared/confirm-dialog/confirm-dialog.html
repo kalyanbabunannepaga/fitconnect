@@ -1,0 +1,18 @@
+@if (dialog.question(); as q) {
+  <div class="modal d-block" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"
+       tabindex="-1" (keydown.escape)="q.answer(false)">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content glass">
+        <div class="modal-body p-4 text-center">
+          <h2 id="confirm-title" class="h4 mb-2">{{ q.title }}</h2>
+          <p class="text-body-secondary mb-4">{{ q.text }}</p>
+          <div class="d-grid gap-2">
+            <button type="button" class="btn btn-primary" (click)="q.answer(true)">{{ q.yes }}</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="q.answer(false)">{{ q.no }}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop show"></div>
+}

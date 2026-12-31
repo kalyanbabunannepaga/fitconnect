@@ -1,0 +1,69 @@
+<div class="row justify-content-center align-items-center g-4 g-lg-5">
+  <div class="col-lg-5 order-2 order-lg-1">
+    <h2 class="display-6 fw-semibold mb-3">Your week at the gym, in one place.</h2>
+    <ul class="list-unstyled text-body-secondary vstack gap-2 mb-0">
+      <li>Coached classes every day, 6:30 am to 8 pm</li>
+      <li>Book, move or cancel a class in a few taps</li>
+      <li>Ask the gym assistant what is on today</li>
+      <li>7 days free for new members</li>
+    </ul>
+  </div>
+  <div class="col-sm-10 col-md-8 col-lg-5 order-1 order-lg-2">
+    <div class="card glass">
+      <form class="card-body p-4 p-md-5 vstack gap-3" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <h1 class="h3 text-center mb-2">{{ mode() === 'join' ? 'Join the club' : mode() === 'reset' ? 'Reset password' : 'Member login' }}</h1>
+
+        @if (mode() === 'join') {
+          <div>
+            <label class="form-label" for="name">Name</label>
+            <input id="name" class="form-control" formControlName="name" autocomplete="name" [class.is-invalid]="invalid('name')">
+            <div class="invalid-feedback">Enter your name.</div>
+          </div>
+        }
+        <div>
+          <label class="form-label" for="email">Email</label>
+          <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email"
+                 [readonly]="!!sentTo()" [class.is-invalid]="invalid('email')">
+          <div class="invalid-feedback">Enter a valid email address.</div>
+        </div>
+        @if (sentTo()) {
+          <p class="small text-body-secondary mb-0" role="status">
+            {{ mode() === 'join' ? 'Check ' + sentTo() + ' for your code. It expires in 10 minutes.'
+                : 'If ' + sentTo() + ' has an account, a code is on its way. It expires in 5 minutes.' }}
+            <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="switchTo(mode())">Change email</button>
+          </p>
+          <div>
+            <label class="form-label" for="code">6-digit code</label>
+            <input id="code" class="form-control" formControlName="code" inputmode="numeric" autocomplete="one-time-code"
+                   maxlength="6" [class.is-invalid]="invalid('code')">
+            <div class="invalid-feedback">Enter the 6 digits from the email.</div>
+          </div>
+        }
+        @if (showsPassword()) {
+          <div>
+            <label class="form-label" for="password">{{ mode() === 'reset' ? 'New password' : 'Password' }}</label>
+            <input id="password" type="password" class="form-control" formControlName="password"
+                   [autocomplete]="mode() === 'password' ? 'current-password' : 'new-password'" [class.is-invalid]="invalid('password')">
+            <div class="invalid-feedback">Use 8 to 72 characters.</div>
+          </div>
+        }
+        @if (emailCode() && mode() === 'password') {
+          <button type="button" class="btn btn-link p-0 align-self-end small" (click)="switchTo('reset')">Forgot password?</button>
+        }
+
+        @if (error()) { <div class="alert alert-danger mb-0" role="alert">{{ error() }}</div> }
+        <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ label() }}</button>
+
+        @if (emailCode() && (mode() === 'password' || mode() === 'code')) {
+          <button type="button" class="btn btn-link p-0" (click)="switchTo(mode() === 'code' ? 'password' : 'code')">
+            {{ mode() === 'code' ? 'Use my password instead' : 'Email me a login code instead' }}
+          </button>
+        }
+        <button type="button" class="btn btn-link p-0" (click)="switchTo(mode() === 'password' ? 'join' : 'password')">
+          {{ mode() === 'password' ? 'New here? Create an account' : mode() === 'join' ? 'I already have an account' : 'Back to login' }}
+        </button>
+        <p class="small text-body-secondary text-center mb-0">Demo project: use a password you use nowhere else.</p>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,53 @@
+<section class="text-center py-5">
+  <h1 class="display-hero mb-3">Strength. Spin.<br><span class="text-gradient">Yoga. HIIT.</span></h1>
+  <p class="lead text-body-secondary mb-4">Coached classes every day, 6:30 in the morning to 8 at night.</p>
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    <a class="btn btn-primary btn-lg" [routerLink]="auth.session() ? '/membership' : '/login'">{{ auth.session() ? 'My membership' : 'Try 7 days free' }}</a>
+    <a class="btn btn-outline-primary btn-lg" routerLink="/classes">Timetable</a>
+  </div>
+</section>
+
+@if (next().length) {
+  <section class="mb-5">
+    <h2 class="h3 mb-3">Next up</h2>
+    <div class="row g-3">
+      @for (s of next(); track s.id) {
+        <div class="col-6 col-lg-3">
+          <a class="card glass lift text-decoration-none w-100 h-100 text-start" routerLink="/classes">
+            <span class="card-body">
+              <span class="d-block h3 mb-0">{{ time(s.startsAt) }}</span>
+              <span class="d-block small text-body-secondary mb-3">{{ day(s.startsAt) }}</span>
+              <span class="d-block fw-semibold">{{ s.title }}</span>
+              <span class="d-block small text-body-secondary">Coach {{ s.trainer }} · {{ s.capacity - s.booked }} spots</span>
+            </span>
+          </a>
+        </div>
+      }
+    </div>
+  </section>
+}
+
+<section class="mb-5">
+  <h2 class="h3 mb-3">The classes</h2>
+  <div class="row g-3">
+    @for (c of classes; track c.name) {
+      <div class="col-md-6 col-lg-4">
+        <article class="card glass h-100">
+          <div class="card-body p-4">
+            <h3 class="h5">{{ c.name }}</h3>
+            <p class="text-body-secondary">{{ c.text }}</p>
+            <p class="small mb-0">Coach {{ c.coach }}</p>
+          </div>
+        </article>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="card glass text-center">
+  <div class="card-body row g-4 py-4">
+    <p class="col-md-4 mb-0"><strong class="d-block display-5 fw-semibold">7 days</strong>free for new members</p>
+    <p class="col-md-4 mb-0"><strong class="d-block display-5 fw-semibold">₹999</strong>membership for 30 days</p>
+    <p class="col-md-4 mb-0"><strong class="d-block display-5 fw-semibold">₹299</strong>for each class</p>
+  </div>
+</section>

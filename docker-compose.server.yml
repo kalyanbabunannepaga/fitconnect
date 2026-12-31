@@ -1,0 +1,42 @@
+# What changes on a public server. Used together with docker-compose.yml by deploy.sh.
+services:
+  # Takes the web traffic, and gets and renews the HTTPS certificate by itself.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?run deploy.sh with the address of the site}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on: [gateway]
+  gateway:
+    restart: unless-stopped
+    ports: !reset []
+    mem_limit: 512m
+    environment:
+      # Everyone arrives through Caddy, so the visitor's address is in the header Caddy writes. Without this
+      # all visitors would share one login limit. Never set it where the gateway is reachable directly.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+  profile:
+    restart: unless-stopped
+    mem_limit: 640m
+    environment:
+      COOKIE_SECURE: "true"
+  app:
+    restart: unless-stopped
+    mem_limit: 896m
+  db:
+    restart: unless-stopped
+    volumes: ["database:/var/lib/postgresql/data"]
+  redis:
+    restart: unless-stopped
+  kafka:
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx384m
+volumes:
+  database:
+  certificates:

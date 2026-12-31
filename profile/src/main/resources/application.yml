@@ -1,0 +1,41 @@
+server:
+  port: ${PORT:8080}
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fitconnect}
+    username: ${DB_USER:fitconnect}
+    password: ${DB_PASSWORD:}
+    hikari:
+      schema: profile
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+  flyway:
+    default-schema: profile
+    schemas: profile
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      # Refuse a server whose certificate is for another name.
+      mail.smtp.ssl.checkserveridentity: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  threads:
+    virtual:
+      enabled: true
+management:
+  health:
+    mail:
+      enabled: false
+app:
+  jwt-secret: ${JWT_SECRET:}
+  # On unless switched off, so a forgotten setting cannot expose the cookie on a real site.
+  cookie-secure: ${COOKIE_SECURE:true}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
