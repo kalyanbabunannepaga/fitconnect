@@ -19,7 +19,8 @@ Payments are simulated, or Razorpay **test mode** if you add test keys. No real 
 
     bash run.sh        # needs only Docker: runs the tests, then starts the app
 
-Open http://localhost:8080. API docs are off by default; start the app service with `API_DOCS=true` to serve `/swagger-ui.html`.
+Open http://localhost:8080. API docs are off by default; put `API_DOCS=true` in `.env` to serve
+`/swagger-ui.html`. The Render setup turns them on.
 The first run creates `.env` with your admin email and a random password.
 
 Optional settings in `.env`: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (test keys only),

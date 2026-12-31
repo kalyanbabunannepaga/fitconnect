@@ -1,5 +1,8 @@
 server:
   port: ${PORT:8080}
+  # Redirects name only the path. The full address would be this service's own, not the gateway's.
+  tomcat:
+    use-relative-redirects: true
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/fitconnect}

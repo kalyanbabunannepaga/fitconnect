@@ -56,6 +56,8 @@ services:
       - fromGroup: fitconnect-shared
       - key: DB_POOL_SIZE
         value: "5"
+      - key: API_DOCS      # the Swagger page, /swagger-ui.html; the code it describes is public anyway
+        value: "true"
       - key: DB_URL        # jdbc:postgresql://<neon-host>/<database>?sslmode=require
         sync: false
       - key: DB_USER
