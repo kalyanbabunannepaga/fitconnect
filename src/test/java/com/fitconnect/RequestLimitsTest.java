@@ -5,17 +5,16 @@ import com.fitconnect.common.ApiException;
 import com.fitconnect.common.RateLimiter;
 import com.fitconnect.demo.RaceController;
 import com.fitconnect.demo.RaceService;
+import com.fitconnect.support.Mailbox;
 import com.fitconnect.support.SupportService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 
 /** What one person may do in a minute. */
@@ -32,7 +31,7 @@ class RequestLimitsTest {
     /** The limit sits in the service, so the assistant cannot be used to get round it. */
     @Test
     void messagesToTheFrontDeskAreLimitedHoweverTheyAreSent() {
-        SupportService support = new SupportService(mock(JdbcClient.class, RETURNS_DEEP_STUBS), null,
+        SupportService support = new SupportService(mock(Mailbox.class), null,
                 new RateLimiter(), mock(ApplicationEventPublisher.class));
         assertLimited(() -> support.fromMember(new CurrentUser(1, "a@example.com", "Test", false), "hi"));
     }

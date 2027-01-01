@@ -3,6 +3,7 @@ package com.fitconnect.assistant;
 import com.fitconnect.assistant.AssistantEngine.Choice;
 import com.fitconnect.auth.CurrentUser;
 import com.fitconnect.booking.BookingService;
+import com.fitconnect.booking.BookingStatus;
 import com.fitconnect.booking.BookingView;
 import com.fitconnect.booking.CheckoutService;
 import com.fitconnect.booking.ClassSession;
@@ -15,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -52,19 +54,22 @@ public class AssistantTools {
     }
 
     /** One button per open slot, for one class and day if asked. */
-    public List<Choice> slotChoices(String classNameFilter, LocalDate day, String command) {
+    public List<Choice> slotChoices(String classNameFilter, LocalDate day) {
         return upcoming(classNameFilter, day)
                 .filter(s -> s.capacity() > s.booked())
                 .limit(MAX_SLOTS)
-                .map(s -> new Choice(label(s), command + s.id()))
+                .map(s -> new Choice(label(s), new ChatCommand.Book(s.id()).text()))
                 .toList();
     }
 
     /** One button per active booking; the command gets the booking code appended. */
-    public List<Choice> bookingChoices(CurrentUser user, String verb, String command) {
+    public List<Choice> bookingChoices(CurrentUser user, String verb,
+                                       Function<String, ChatCommand> command) {
         return active(user).stream()
                 .limit(MAX_BOOKINGS)
-                .map(b -> new Choice(verb + " " + b.title() + ", " + WHEN.format(b.startsAt()), command + shortId(b)))
+
+                        .map(b -> new Choice(verb + " " + b.title() + ", " + WHEN.format(b.startsAt()),
+                        command.apply(shortId(b)).text()))
                 .toList();
     }
 
@@ -77,7 +82,7 @@ public class AssistantTools {
         return bookings.sessions().stream()
                 .filter(s -> s.title().equals(b.title()) && s.id() != b.sessionId() && s.capacity() > s.booked())
                 .limit(MAX_BOOKINGS)
-                .map(s -> new Choice(label(s), "move " + shortId(b) + " to " + s.id()))
+                .map(s -> new Choice(label(s), new ChatCommand.Move(shortId(b), s.id()).text()))
                 .toList();
     }
 
@@ -110,7 +115,7 @@ public class AssistantTools {
     public String myBookings(CurrentUser user) {
         String list = active(user).stream()
                 .map(b -> "%s %s, %s, %s".formatted(shortId(b), b.title(), WHEN.format(b.startsAt()),
-                        b.status().equals("PENDING") ? "payment pending" : "confirmed"))
+                        BookingStatus.PENDING.is(b.status()) ? "payment pending" : "confirmed"))
                 .collect(Collectors.joining("\n"));
         return list.isEmpty() ? "You have no active bookings." : list;
     }
@@ -150,13 +155,13 @@ public class AssistantTools {
         if (message.isBlank()) {
             return "Tell me what to send to the admin.";
         }
-        support.fromMember(user, message.substring(0, Math.min(message.length(), MAX_MESSAGE)));
+        support.fromAssistant(user, message.substring(0, Math.min(message.length(), MAX_MESSAGE)));
         return "Sent to the admin. The reply will appear under Talk to admin.";
     }
 
     private List<BookingView> active(CurrentUser user) {
         return bookings.mine(user.email()).stream()
-                .filter(b -> b.status().equals("CONFIRMED") || b.status().equals("PENDING"))
+                .filter(b -> BookingStatus.active(b.status()))
                 .toList();
     }
 

@@ -36,6 +36,11 @@ public class LiveUpdates {
     }
 
     private final Map<String, List<Connection>> connections = new ConcurrentHashMap<>();
+    private final Presence presence;
+
+    LiveUpdates(Presence presence) {
+        this.presence = presence;
+    }
 
     /**
      * Opens a stream that ends when the login does.
@@ -99,6 +104,7 @@ public class LiveUpdates {
         // compute() handles one person at a time, so parallel requests cannot pass the limit together.
         connections.compute(connection.user().email(), (email, open) -> {
             if (open == null) {
+                presence.arrived(connection.user());
                 return List.of(connection);
             }
             if (open.size() >= MAX_PER_PERSON) {
@@ -111,7 +117,11 @@ public class LiveUpdates {
     private void remove(Connection connection) {
         connections.computeIfPresent(connection.user().email(), (email, open) -> {
             List<Connection> left = open.stream().filter(c -> c != connection).toList();
-            return left.isEmpty() ? null : left;
+            if (left.isEmpty()) {
+                presence.left(connection.user());
+                return null;
+            }
+            return left;
         });
     }
 }

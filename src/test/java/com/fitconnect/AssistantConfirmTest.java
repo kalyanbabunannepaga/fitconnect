@@ -90,11 +90,11 @@ class AssistantConfirmTest {
         assertEquals("admin: My mat is torn", confirm.send());
         assertTrue(proposal.text().contains("My mat is torn"), "the member must see what will be sent");
         assertTrue(commands.isCommand(confirm.send()), "the tap must not go back to the model");
-        assertEquals(0, support.messages(member.id()).size());
+        assertEquals(0, support.waitingFor(member.id()).size());
 
         commands.reply(member, List.of(), confirm.send());
 
-        assertEquals("My mat is torn", support.messages(member.id()).get(0).body());
+        assertEquals("My mat is torn", support.waitingFor(member.id()).get(0).body());
     }
 
     @Test

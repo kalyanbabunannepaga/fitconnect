@@ -28,7 +28,7 @@ spring:
             - id: login
               uri: ${PROFILE_URL:http://localhost:8082}
               predicates:
-                - Path=/api/auth/login,/api/auth/register,/api/auth/register/code,/api/auth/code,/api/auth/code/verify,/api/auth/password/reset
+                - Path=/api/auth/login,/api/auth/register,/api/auth/register/code,/api/auth/code,/api/auth/code/verify,/api/auth/password/reset,/api/profile/password
               filters:
                 - name: RequestRateLimiter
                   args:
@@ -56,6 +56,17 @@ spring:
                   args:
                     redis-rate-limiter.replenishRate: 1
                     redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.requestedTokens: 3
+            # the demos write many rows: one every 3 seconds per member
+            - id: demo
+              uri: ${APP_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/demo/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 1
+                    redis-rate-limiter.burstCapacity: 30
                     redis-rate-limiter.requestedTokens: 3
             # AI apps (MCP): 5 a second per member
             - id: mcp

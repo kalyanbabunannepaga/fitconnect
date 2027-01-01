@@ -1,4 +1,4 @@
-<section class="card glass mb-3">
+<section class="card glass h-100">
   <div class="card-body">
     <h2 class="h5 mb-3">Upcoming classes</h2>
     @if (status()) { <div class="alert alert-info py-2" role="status">{{ status() }}</div> }
@@ -17,7 +17,7 @@
           </div>
         </li>
       } @empty {
-        <li class="list-group-item text-body-secondary">No upcoming classes.</li>
+        <li class="list-group-item text-body-secondary">{{ slots() ? 'No upcoming classes.' : 'Loading…' }}</li>
       }
     </ul>
   </div>

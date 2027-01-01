@@ -15,8 +15,10 @@ export class Payments {
   private readonly auth = inject(Auth);
   private readonly checkout = inject(Checkout);
 
-  pay(booking: Booking) {
-    return this.collect(booking, 'Class fee. Your seat is held for 10 minutes.',
+  async pay(booking: Booking) {
+    // A seat given from the waitlist has no order yet.
+    const due = await this.api.order(booking.id);
+    await this.collect(due, 'Class fee. Your seat is held for 10 minutes.',
       () => this.api.simulate(booking.id), (p, s) => this.api.confirm(booking.id, p, s));
   }
 

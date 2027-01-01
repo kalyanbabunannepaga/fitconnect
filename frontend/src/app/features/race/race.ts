@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Api } from '../../core/api';
 import { errorMessage } from '../../core/errors';
 import { RaceResult } from '../../core/models';
+import { Trace } from './trace/trace';
 
 @Component({
   selector: 'app-race',
+  imports: [Trace],
   templateUrl: './race.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })

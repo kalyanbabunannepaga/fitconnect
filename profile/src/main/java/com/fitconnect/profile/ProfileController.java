@@ -3,6 +3,8 @@ package com.fitconnect.profile;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,10 +26,21 @@ public class ProfileController {
     public record Photo(String photo) {
     }
 
+    /** The password held now and the one wanted. */
+    public record NewPassword(@NotBlank @Size(max = 72) String current,
+                              @NotBlank @Size(min = 8, max = 72) String next) {
+    }
+
     private final AccountService accounts;
     private final PhotoService photos;
 
-    public ProfileController(AccountService accounts, PhotoService photos) {
+    private final PasswordChangeService passwordChanges;
+    private final SessionCookie cookie;
+
+    public ProfileController(AccountService accounts, PhotoService photos, PasswordChangeService passwordChanges,
+                             SessionCookie cookie) {
+        this.passwordChanges = passwordChanges;
+        this.cookie = cookie;
         this.accounts = accounts;
         this.photos = photos;
     }
@@ -42,6 +55,17 @@ public class ProfileController {
     @PutMapping
     public AccountService.Account rename(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Rename body) {
         return accounts.rename(Long.parseLong(jwt.getSubject()), body.name());
+    }
+
+    /** Changes the password. The answer carries a fresh login, because all earlier ones have ended. */
+    @PutMapping("/password")
+    public ResponseEntity<SessionService.Session> changePassword(@AuthenticationPrincipal Jwt jwt,
+                                                                 @Valid @RequestBody NewPassword body) {
+        SessionService.Opened opened = passwordChanges.change(Long.parseLong(jwt.getSubject()),
+                body.current(), body.next());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.holding(opened.refreshToken()))
+                .body(opened.session());
     }
 
     /** The logged-in person's picture. */

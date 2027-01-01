@@ -1,10 +1,13 @@
 package com.fitconnect.booking;
 
 import com.fitconnect.common.ApiException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -13,13 +16,17 @@ import java.util.UUID;
 @Service
 public class ClassScheduleService {
 
+    private static final Logger log = LoggerFactory.getLogger(ClassScheduleService.class);
+
     record ActiveBooking(UUID id, String memberEmail) {
     }
 
     private final JdbcClient db;
     private final CheckoutService checkout;
+    private final Waitlist waitlist;
 
-    public ClassScheduleService(JdbcClient db, CheckoutService checkout) {
+    public ClassScheduleService(JdbcClient db, CheckoutService checkout, Waitlist waitlist) {
+        this.waitlist = waitlist;
         this.db = db;
         this.checkout = checkout;
     }
@@ -43,6 +50,7 @@ public class ClassScheduleService {
      *
      * @throws ApiException if more seats than that are already booked
      */
+    @Transactional
     public void setCapacity(long sessionId, int capacity) {
         // One statement, so a booking made at the same moment cannot slip past the check.
         int changed = db.sql("""
@@ -52,11 +60,12 @@ public class ClassScheduleService {
         if (changed == 0) {
             throw new ApiException(HttpStatus.CONFLICT, "Seats cannot go below the number already booked");
         }
+        waitlist.fill(sessionId);
     }
 
     /**
      * Cancels a class with all its bookings and refunds them. The class is closed first, so no one can book it
-     * meanwhile. If this stops half-way, calling it again finishes the rest.
+     * meanwhile. A booking that cannot be cancelled does not stop the others; calling this again retries it.
      *
      * @throws ApiException if there is no such upcoming class
      */
@@ -66,8 +75,18 @@ public class ClassScheduleService {
         if (closed == 0) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No upcoming class with this number");
         }
+        waitlist.close(sessionId);
         db.sql("select id, member_email from booking where session_id = ? and status in ('PENDING', 'CONFIRMED')")
                 .param(sessionId).query(ActiveBooking.class).list()
-                .forEach(booking -> checkout.cancel(booking.id(), booking.memberEmail()));
+                .forEach(this::cancelOne);
+    }
+
+    private void cancelOne(ActiveBooking booking) {
+        try {
+            checkout.cancel(booking.id(), booking.memberEmail());
+        } catch (ApiException e) {
+            // The usual reason is that the member cancelled it just now.
+            log.warn("Booking {} was not cancelled with its class: {}", booking.id(), e.getMessage());
+        }
     }
 }

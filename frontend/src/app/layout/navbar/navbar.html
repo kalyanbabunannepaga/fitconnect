@@ -1,14 +1,17 @@
-<nav class="navbar navbar-expand-lg sticky-top glass glass-bar" aria-label="Main">
+<nav class="navbar sticky-top glass glass-bar" aria-label="Main"
+     [class.navbar-expand-lg]="auth.session()" [class.navbar-expand]="!auth.session()">
   <div class="container">
     <a class="navbar-brand text-decoration-none p-0" routerLink="/" (click)="close()">
       Fit<span class="text-primary">Connect</span>
     </a>
-    <button type="button" class="navbar-toggler" aria-label="Menu" aria-controls="menu"
-            [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
-      <span class="navbar-toggler-icon"></span>
-    </button>
+    @if (auth.session()) {
+      <button type="button" class="navbar-toggler" aria-label="Menu" aria-controls="menu"
+              [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+    }
     <div id="menu" class="collapse navbar-collapse" [class.show]="expanded()">
-      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+      <ul class="navbar-nav ms-auto align-items-center gap-1" [class.align-items-stretch]="auth.session()" [class.align-items-lg-center]="auth.session()">
         @for (tab of tabs(); track tab.page) {
           <li class="nav-item">
             <a class="nav-link text-decoration-none" [routerLink]="['/', tab.page]" routerLinkActive="active"
@@ -27,7 +30,7 @@
           @if (auth.session()) {
             <button type="button" class="btn btn-sm btn-outline-secondary" (click)="logout()">Log out</button>
           } @else {
-            <a class="btn btn-sm btn-primary" routerLink="/login" (click)="close()">Log in</a>
+            <a class="btn btn-sm btn-primary text-nowrap" routerLink="/login" (click)="close()">Log in</a>
           }
         </li>
       </ul>

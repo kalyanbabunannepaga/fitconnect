@@ -1,0 +1,43 @@
+<section class="card glass">
+  <div class="card-body">
+    <h2 class="h5 mb-1">Member messages</h2>
+    <p class="small text-body-secondary mb-3">Chats are saved on this device only.</p>
+    <div class="row g-3">
+    <div class="col-md-4">
+    <div class="list-group thread-list">
+      @for (t of threads(); track t.userId) {
+        <button type="button" class="list-group-item list-group-item-action" [class.active]="t.userId === open()" (click)="select(t.userId)">
+          <span class="fw-semibold">{{ t.name }}</span>
+          @if (t.waiting) { <span class="badge text-bg-warning ms-2">needs reply</span> }
+          @if (t.automatic) { <span class="badge text-bg-secondary ms-2">AI answered</span> }
+          <app-presence class="ms-2" [of]="presence()[t.email]" />
+          <span class="d-block small text-truncate">{{ t.lastMessage }}</span>
+        </button>
+      } @empty {
+        <p class="text-body-secondary mb-0">No messages yet.</p>
+      }
+    </div>
+    </div>
+    <div class="col-md-8 d-flex flex-column">
+    @if (current(); as member) {
+      <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+        <span class="fw-semibold">{{ member.name }}</span>
+        <app-presence [of]="presence()[member.email]" />
+      </div>
+      <div class="chat chat-tall chat-talk mb-3" [appNewestInView]="messages().at(-1)?.id">
+        @for (m of messages(); track m.id) {
+          <p class="bubble" [class.mine]="m.fromAdmin">{{ m.body }}<span class="meta">@if (m.automatic) {AI · }{{ day(m.sentAt) }}, {{ time(m.sentAt) }}</span></p>
+        }
+      </div>
+      <form class="input-group" (submit)="$event.preventDefault(); reply()">
+        <input class="form-control" aria-label="Reply" placeholder="Reply" maxlength="1000" [formControl]="answer">
+        <button type="submit" class="btn btn-primary" [disabled]="sending()">Send</button>
+      </form>
+    } @else {
+      <p class="text-body-secondary m-auto py-4">Choose a member to read their chat.</p>
+    }
+    </div>
+    </div>
+    @if (error()) { <p class="text-danger small mt-2 mb-0" role="alert">{{ error() }}</p> }
+  </div>
+</section>

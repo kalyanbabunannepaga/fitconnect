@@ -1,24 +1,28 @@
-<div class="row g-3">
+<div class="row talk g-3">
   <div class="col-lg-8">
     <div class="card glass h-100">
       <div class="card-body d-flex flex-column">
-        <h2 class="h5 mb-3">Conversation</h2>
-        <div class="chat chat-tall flex-grow-1 mb-3" aria-live="polite">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+          <h2 class="h5 mb-0">Front desk</h2>
+          <app-presence [of]="desk()" />
+        </div>
+        <div class="chat chat-fill chat-talk mb-3" aria-live="polite" [appNewestInView]="messages().at(-1)?.id">
           @for (m of messages(); track m.id) {
-            <p class="bubble" [class.mine]="!m.fromAdmin">{{ m.body }}</p>
+            <p class="bubble" [class.mine]="!m.fromAdmin">{{ m.body }}<span class="meta">@if (m.automatic) {AI · }{{ day(m.sentAt) }}, {{ time(m.sentAt) }}</span></p>
           } @empty {
-            <p class="text-body-secondary">Ask about memberships, payments or class timings.</p>
+            <p class="text-body-secondary text-center m-auto">Ask about memberships, payments or class timings.</p>
           }
         </div>
+        <p class="small text-body-secondary mb-2">This chat is saved on this device only.@if (automatic()) { An AI assistant replies first; the front desk can read the chat and answer too.}</p>
         <form class="input-group" (submit)="$event.preventDefault(); send()">
           <input class="form-control" aria-label="Message" placeholder="Type a message" maxlength="1000" [formControl]="draft">
-          <button type="submit" class="btn btn-primary">Send</button>
+          <button type="submit" class="btn btn-primary" [disabled]="sending()">Send</button>
         </form>
         @if (error()) { <p class="text-danger small mt-2 mb-0" role="alert">{{ error() }}</p> }
       </div>
     </div>
   </div>
-  <div class="col-lg-4 vstack gap-3">
+  <div class="col-lg-4 talk-side vstack gap-3">
     <section class="card glass">
       <div class="card-body">
         <h2 class="h5 mb-3">Quick questions</h2>

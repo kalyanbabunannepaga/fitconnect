@@ -17,11 +17,11 @@ export class AdminMembers {
   protected readonly day = day;
   protected readonly search = signal('');
   protected readonly status = signal('');
-  private readonly members = signal<Member[]>([]);
+  protected readonly members = signal<Member[] | null>(null);
   protected readonly until = signal(new Map<string, string>());
   protected readonly shown = computed(() => {
     const wanted = this.search().trim().toLowerCase();
-    return this.members().filter(m => `${m.name} ${m.email}`.toLowerCase().includes(wanted));
+    return (this.members() ?? []).filter(m => `${m.name} ${m.email}`.toLowerCase().includes(wanted));
   });
 
   constructor() {

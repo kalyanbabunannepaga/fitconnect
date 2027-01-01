@@ -9,11 +9,14 @@ public class PasswordResetService {
     private final LoginCodeService codes;
     private final AccountService accounts;
     private final TokenService tokens;
+    private final EmailConfirmationService confirmations;
 
-    public PasswordResetService(LoginCodeService codes, AccountService accounts, TokenService tokens) {
+    public PasswordResetService(LoginCodeService codes, AccountService accounts, TokenService tokens,
+                                EmailConfirmationService confirmations) {
         this.codes = codes;
         this.accounts = accounts;
         this.tokens = tokens;
+        this.confirmations = confirmations;
     }
 
     /**
@@ -26,6 +29,7 @@ public class PasswordResetService {
         accounts.requireAllowed(account.id());
         accounts.setPassword(account.id(), newPassword);
         tokens.revokeAll(account.id());
+        confirmations.confirm(account.id());
         return account;
     }
 }

@@ -5,16 +5,12 @@ import com.fitconnect.events.Outbox;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -26,7 +22,6 @@ public class BookingService {
 
     /** What one class costs, in paise. */
     public static final int PRICE_PAISE = 29900;
-    static final int HOLD_MINUTES = 10;
 
     /** What is still needed after a cancellation: a refund, if money was taken. */
     public record Cancelled(UUID bookingId, long sessionId, String paymentIdToRefund, int amountPaise) {
@@ -34,10 +29,17 @@ public class BookingService {
 
     private final JdbcClient db;
     private final Outbox outbox;
+    private final SeatLedger seats;
+    private final IdempotencyKeys requests;
+    private final Waitlist waitlist;
 
-    public BookingService(JdbcClient db, Outbox outbox) {
+    BookingService(JdbcClient db, Outbox outbox, SeatLedger seats, IdempotencyKeys requests,
+                   Waitlist waitlist) {
+        this.waitlist = waitlist;
         this.db = db;
         this.outbox = outbox;
+        this.seats = seats;
+        this.requests = requests;
     }
 
     /** Upcoming classes that can be booked, for the next 8 days, full ones included. */
@@ -52,12 +54,14 @@ public class BookingService {
     /** A member's latest bookings in every state, newest first. */
     public List<BookingView> mine(String email) {
         return db.sql("""
-                        select b.id, b.session_id, b.status, s.title, s.trainer, s.starts_at, p.amount_paise, p.order_id
+                        select b.id, b.session_id, b.status, s.title, s.trainer, s.starts_at,
+                               p.amount_paise, p.order_id,
+                               case when b.status = 'PENDING' then b.created_at + make_interval(mins => ?) end as pay_by
                         from booking b
                         join class_session s on s.id = b.session_id
                         join payment p on p.booking_id = b.id
                         where b.member_email = ? order by b.created_at desc limit 30""")
-                .param(email).query(BookingView.class).list();
+                .params(HoldExpiry.HOLD_MINUTES, email).query(BookingView.class).list();
     }
 
     /**
@@ -68,18 +72,12 @@ public class BookingService {
     @Transactional
     public Booking hold(String idempotencyKey, long sessionId, String email) {
         String member = email.trim().toLowerCase(Locale.ROOT);
-        String hash = sha256(sessionId + "|" + member);
-
-        // A concurrent request with the same key waits here until the first one commits or rolls back.
-        int claimed = db.sql("""
-                        insert into idempotency_request (idem_key, request_hash) values (?, ?)
-                        on conflict (idem_key) do nothing""")
-                .params(idempotencyKey, hash).update();
-        if (claimed == 0) {
-            return replay(idempotencyKey, hash);
+        Optional<UUID> earlier = requests.claim(idempotencyKey, sessionId + "|" + member);
+        if (earlier.isPresent()) {
+            return byId(earlier.get());
         }
 
-        reserveSeat(sessionId);
+        seats.reserve(sessionId);
         UUID id = UUID.randomUUID();
         try {
             db.sql("insert into booking (id, session_id, member_email, status) values (?, ?, ?, 'PENDING')")
@@ -89,8 +87,7 @@ public class BookingService {
         }
         db.sql("insert into payment (id, booking_id, amount_paise, status) values (?, ?, ?, 'CREATED')")
                 .params(UUID.randomUUID(), id, PRICE_PAISE).update();
-        db.sql("update idempotency_request set booking_id = ? where idem_key = ?")
-                .params(id, idempotencyKey).update();
+        requests.remember(idempotencyKey, id);
         return new Booking(id, sessionId, "PENDING", PRICE_PAISE, null);
     }
 
@@ -126,10 +123,10 @@ public class BookingService {
     public Booking confirm(UUID bookingId, String email, String paymentId) {
         lock(bookingId, email);
         Booking booking = find(bookingId, email);
-        if (booking.status().equals("CONFIRMED")) {
+        if (BookingStatus.CONFIRMED.is(booking.status())) {
             return booking;
         }
-        if (!booking.status().equals("PENDING")) {
+        if (!BookingStatus.PENDING.is(booking.status())) {
             throw new ApiException(HttpStatus.CONFLICT,
                     "This seat hold has ended. If money was taken, contact the admin for a refund.");
         }
@@ -150,7 +147,7 @@ public class BookingService {
     public Booking reschedule(UUID bookingId, String email, long newSessionId) {
         lock(bookingId, email);
         Booking booking = find(bookingId, email);
-        if (!booking.status().equals("CONFIRMED")) {
+        if (!BookingStatus.CONFIRMED.is(booking.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "Only a confirmed booking can be moved");
         }
         long oldSessionId = booking.sessionId();
@@ -168,17 +165,18 @@ public class BookingService {
         }
         // Always lock slot rows in id order, so two opposite moves cannot deadlock.
         if (oldSessionId < newSessionId) {
-            releaseSeat(oldSessionId);
-            reserveSeat(newSessionId);
+            seats.release(oldSessionId);
+            seats.reserve(newSessionId);
         } else {
-            reserveSeat(newSessionId);
-            releaseSeat(oldSessionId);
+            seats.reserve(newSessionId);
+            seats.release(oldSessionId);
         }
         try {
             db.sql("update booking set session_id = ? where id = ?").params(newSessionId, bookingId).update();
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "You have already booked that slot");
         }
+        waitlist.fill(oldSessionId);
         outbox.add("BOOKING_RESCHEDULED", bookingId, email, "Moved to " + describe(newSessionId));
         return find(bookingId, email);
     }
@@ -192,41 +190,20 @@ public class BookingService {
     public Cancelled cancel(UUID bookingId, String email) {
         lock(bookingId, email);
         Booking booking = find(bookingId, email);
-        if (!booking.status().equals("CONFIRMED") && !booking.status().equals("PENDING")) {
+        if (!BookingStatus.active(booking.status())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No active booking with this id");
         }
         requireUpcoming(booking.sessionId());
         db.sql("update booking set status = 'CANCELLED' where id = ?").param(bookingId).update();
-        releaseSeat(booking.sessionId());
+        seats.release(booking.sessionId());
         String paymentId = db.sql("select gateway_payment_id from payment where booking_id = ? and status = 'PAID'")
                 .param(bookingId).query(String.class).optional().orElse(null);
-        db.sql("update payment set status = ? where booking_id = ?")
+        // The delay leaves the first attempt, made right after this commits, to the caller.
+        db.sql("update payment set status = ?, refund_after = now() + interval '1 minute' where booking_id = ?")
                 .params(paymentId == null ? "EXPIRED" : "REFUND_PENDING", bookingId).update();
         outbox.add("BOOKING_CANCELLED", bookingId, email, "Cancelled: " + describe(booking.sessionId()));
+        waitlist.fill(booking.sessionId());
         return new Cancelled(bookingId, booking.sessionId(), paymentId, booking.amountPaise());
-    }
-
-    /** Records that the payment provider has accepted the refund. */
-    public void markRefunded(UUID bookingId) {
-        db.sql("update payment set status = 'REFUNDED' where booking_id = ?").param(bookingId).update();
-    }
-
-    /** Frees seats that were held but never paid for. */
-    @Scheduled(fixedDelay = 30_000)
-    @Transactional
-    public void expireHolds() {
-        record Hold(UUID id, long sessionId) {
-        }
-        List<Hold> stale = db.sql("""
-                        select id, session_id from booking
-                        where status = 'PENDING' and created_at < now() - make_interval(mins => ?)
-                        order by session_id limit 100 for update skip locked""")
-                .param(HOLD_MINUTES).query(Hold.class).list();
-        for (Hold hold : stale) {
-            db.sql("update booking set status = 'EXPIRED' where id = ?").param(hold.id()).update();
-            db.sql("update payment set status = 'EXPIRED' where booking_id = ?").param(hold.id()).update();
-            releaseSeat(hold.sessionId());
-        }
     }
 
     /**
@@ -249,24 +226,6 @@ public class BookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Booking not found"));
     }
 
-    // Check and increment in one statement, so two requests cannot both take the last seat.
-    private void reserveSeat(long sessionId) {
-        int reserved = db.sql("update class_session set booked = booked + 1 "
-                        + "where id = ? and booked < capacity and not cancelled")
-                .param(sessionId).update();
-        if (reserved == 0) {
-            boolean exists = db.sql("select count(*) from class_session where id = ?")
-                    .param(sessionId).query(Integer.class).single() > 0;
-            throw exists
-                    ? new ApiException(HttpStatus.CONFLICT, "Class is full or was cancelled")
-                    : new ApiException(HttpStatus.NOT_FOUND, "Class not found");
-        }
-    }
-
-    private void releaseSeat(long sessionId) {
-        db.sql("update class_session set booked = booked - 1 where id = ?").param(sessionId).update();
-    }
-
     private String describe(long sessionId) {
         return db.sql("""
                         select title || ' on ' || to_char(starts_at at time zone 'Asia/Kolkata', 'Dy DD Mon, HH24:MI')
@@ -274,27 +233,10 @@ public class BookingService {
                 .param(sessionId).query(String.class).single();
     }
 
-    private Booking replay(String idempotencyKey, String hash) {
-        record Stored(String requestHash, UUID bookingId) {
-        }
-        Stored stored = db.sql("select request_hash, booking_id from idempotency_request where idem_key = ?")
-                .param(idempotencyKey).query(Stored.class).single();
-        if (!stored.requestHash().equals(hash)) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "This Idempotency-Key was already used for a different request");
-        }
+    private Booking byId(UUID bookingId) {
         return db.sql("""
                         select b.id, b.session_id, b.status, p.amount_paise, p.order_id
                         from booking b join payment p on p.booking_id = b.id where b.id = ?""")
-                .param(stored.bookingId()).query(Booking.class).single();
-    }
-
-    private static String sha256(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+                .param(bookingId).query(Booking.class).single();
     }
 }

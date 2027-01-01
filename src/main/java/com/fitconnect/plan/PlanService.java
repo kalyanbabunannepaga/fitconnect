@@ -1,6 +1,7 @@
 package com.fitconnect.plan;
 
 import com.fitconnect.booking.BookingService;
+import com.fitconnect.booking.BookingStatus;
 import com.fitconnect.booking.ClassSession;
 import com.fitconnect.common.IndiaTime;
 import org.springframework.stereotype.Service;
@@ -60,7 +61,7 @@ public class PlanService {
     /** Classes with a free seat, at the right time, safe for the member, on days without a booking. */
     private List<ClassSession> possible(String email, TimeOfDay time, Set<Wellness.Condition> conditions) {
         Set<LocalDate> busy = bookings.mine(email).stream()
-                .filter(b -> b.status().equals("PENDING") || b.status().equals("CONFIRMED"))
+                .filter(b -> BookingStatus.active(b.status()))
                 .map(b -> IndiaTime.at(b.startsAt()).toLocalDate())
                 .collect(Collectors.toSet());
         return bookings.sessions().stream()

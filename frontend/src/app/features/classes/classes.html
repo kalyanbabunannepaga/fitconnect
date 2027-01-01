@@ -1,4 +1,4 @@
-<h1 class="h2 mb-1">Timetable</h1>
+<h1 class="h2 mb-1">Plan of actions <span class="badge text-bg-secondary fs-6 align-middle">Demo</span></h1>
 <p class="text-body-secondary mb-3">Pick a day, then a class. Times are India time.</p>
 
 @if (member() === false && !admin()) {
@@ -15,7 +15,7 @@
   @for (d of days(); track d) {
     <li class="nav-item">
       <button type="button" class="nav-link text-nowrap" [class.active]="d === current()"
-              [attr.aria-pressed]="d === current()" (click)="picked.set(d)">{{ label(d) }}</button>
+              [attr.aria-pressed]="d === current()" (click)="pick(d)">{{ label(d) }}</button>
     </li>
   }
 </ul>
@@ -24,15 +24,21 @@
   <h2 class="h5 mt-3 mb-2">{{ part.name }}</h2>
   <div class="vstack gap-3">
     @for (s of part.slots; track s.id) {
-      <article class="card glass">
+      <article class="card glass" [id]="'class-' + s.id">
         <div class="card-body d-flex flex-wrap align-items-center gap-3">
-          <span class="icon" aria-hidden="true">{{ info(s.title)?.icon ?? '🤸' }}</span>
+          <span class="icon text-primary"><app-icon [name]="info(s.title)?.icon ?? 'move'" [size]="28" /></span>
           <div class="details me-auto">
             <div class="d-flex flex-wrap align-items-baseline gap-2">
               <h3 class="h5 mb-0">{{ s.title }}</h3>
               <span class="fw-semibold text-primary">{{ time(s.startsAt) }}</span>
             </div>
-            <p class="small mb-1">{{ info(s.title)?.text }}</p>
+            @if (info(s.title); as c) {
+              <details class="small mb-1" [open]="s.id === chosen()">
+                <summary>{{ c.minutes }} min · {{ c.level }} · Details</summary>
+                <p class="mb-1 mt-1">{{ c.text }}</p>
+                <p class="mb-1">Ends {{ end(s.startsAt, c.minutes) }}. Bring: {{ c.bring }}.</p>
+              </details>
+            }
             <p class="small text-body-secondary mb-1">Coach {{ s.trainer }} · {{ s.capacity - s.booked }} of {{ s.capacity }} spots left</p>
             @if (s.booked > 0) {
               <div class="progress" role="progressbar" [attr.aria-label]="'Seats filled in ' + s.title"
@@ -43,6 +49,15 @@
           </div>
           @if (held().has(s.id)) {
             <span class="badge rounded-pill text-bg-success">✓ You're booked</span>
+          } @else if (owed().has(s.id)) {
+            <a class="btn btn-sm btn-warning phone-wide" routerLink="/bookings">Pay to keep your seat</a>
+          } @else if (places().get(s.id); as position) {
+            <div class="row-actions">
+              <span class="badge rounded-pill text-bg-info">Waitlist #{{ position }}</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" [disabled]="busy()" (click)="queue(s, false)">Leave</button>
+            </div>
+          } @else if (!admin() && member() && s.booked >= s.capacity) {
+            <button type="button" class="btn btn-sm btn-outline-primary phone-wide" [disabled]="busy()" (click)="queue(s, true)">Join waitlist</button>
           } @else if (!admin()) {
             <button type="button" class="btn btn-sm btn-primary phone-wide" [disabled]="busy() || s.booked >= s.capacity" (click)="book(s)">
               {{ s.booked >= s.capacity ? 'Full' : member() === false ? 'Members only' : 'Book · ₹299' }}
@@ -53,7 +68,9 @@
     }
   </div>
 } @empty {
-  <p class="text-body-secondary">No upcoming classes on this day.</p>
+  <p class="text-body-secondary" role="status">
+    {{ !loading() ? 'No upcoming classes on this day.' : failed() ? 'Could not load the classes. Trying again…' : 'Loading classes…' }}
+  </p>
 }
   </div>
   <div class="col-lg-4 vstack gap-3">

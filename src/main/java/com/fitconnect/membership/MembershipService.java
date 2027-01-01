@@ -106,6 +106,7 @@ public class MembershipService {
     public void grant(String email) {
         transaction.executeWithoutResult(tx -> {
             UUID id = UUID.randomUUID();
+            oneExtensionAtATime(email);
             db.sql("""
                             insert into membership (id, member_email, amount_paise, status, valid_until)
                             select cast(? as uuid), cast(? as text), 0, 'ACTIVE',
@@ -175,6 +176,7 @@ public class MembershipService {
         }
         return transaction.execute(tx -> {
             // A renewal starts when the current membership ends.
+            oneExtensionAtATime(email);
             int activated = db.sql("""
                             update membership set status = 'ACTIVE', gateway_payment_id = ?,
                             valid_until = greatest(now(), coalesce((select max(valid_until) from membership
@@ -186,6 +188,12 @@ public class MembershipService {
             }
             return status(email);
         });
+    }
+
+    // Both extensions read the current end date, so two at once would give the days of only one.
+    private void oneExtensionAtATime(String email) {
+        db.sql("select 1 from (select pg_advisory_xact_lock(hashtext(?))) locked")
+                .param(email).query(Integer.class).single();
     }
 
     private Order unpaid(String email) {

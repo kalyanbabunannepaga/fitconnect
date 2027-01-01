@@ -20,7 +20,8 @@ export class Navbar {
 
   protected readonly tabs = computed(() => {
     const role = this.auth.session()?.role;
-    const tabs: { page: Page; label: string }[] = [{ page: 'classes', label: 'Timetable' }];
+    // Visitors see no tabs, only the Log in button.
+    const tabs: { page: Page; label: string }[] = role ? [{ page: 'classes', label: 'Plan of actions' }] : [];
     if (role === 'MEMBER') {
       tabs.push({ page: 'plan', label: 'AI plan' }, { page: 'bookings', label: 'My bookings' }, { page: 'membership', label: 'Membership' },
         { page: 'messages', label: 'Messages' });

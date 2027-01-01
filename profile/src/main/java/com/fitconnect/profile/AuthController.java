@@ -30,8 +30,9 @@ public class AuthController {
                            @Pattern(regexp = "\\d{6}") String code) {
     }
 
-    /** Login form. */
-    public record Login(@NotBlank @Size(max = 120) String email, @NotBlank @Size(max = 72) String password) {
+    /** Login form. The code is needed only once, for an address that was never confirmed. */
+    public record Login(@NotBlank @Size(max = 120) String email, @NotBlank @Size(max = 72) String password,
+                        @Pattern(regexp = "\\d{6}") String code) {
     }
 
     /** Asks for a code to be sent to this address. */
@@ -53,7 +54,7 @@ public class AuthController {
     public record Options(boolean emailCode) {
     }
 
-    private final PasswordLoginService passwords;
+    private final EmailConfirmationService logins;
     private final LoginCodeService loginCodes;
     private final SignupCodeService signupCodes;
     private final SignupService signups;
@@ -61,10 +62,10 @@ public class AuthController {
     private final SessionService sessions;
     private final SessionCookie cookie;
 
-    public AuthController(PasswordLoginService passwords, LoginCodeService loginCodes, SignupCodeService signupCodes,
+    public AuthController(EmailConfirmationService logins, LoginCodeService loginCodes, SignupCodeService signupCodes,
                           SignupService signups, PasswordResetService resets, SessionService sessions,
                           SessionCookie cookie) {
-        this.passwords = passwords;
+        this.logins = logins;
         this.loginCodes = loginCodes;
         this.signupCodes = signupCodes;
         this.signups = signups;
@@ -93,10 +94,12 @@ public class AuthController {
                 signups.register(request.name(), request.email(), request.password(), request.code())));
     }
 
-    /** Logs in with a password. */
+    /** Logs in with a password. Answers 202, without a session, when an emailed code is needed too. */
     @PostMapping("/login")
     public ResponseEntity<SessionService.Session> login(@Valid @RequestBody Login request) {
-        return loggedIn(sessions.open(passwords.login(request.email(), request.password())));
+        return logins.login(request.email(), request.password(), request.code())
+                .map(account -> loggedIn(sessions.open(account)))
+                .orElseGet(() -> ResponseEntity.accepted().build());
     }
 
     /** Sends a login code. */

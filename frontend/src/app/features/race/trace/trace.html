@@ -1,0 +1,34 @@
+<section class="card glass">
+  <div class="card-body p-md-4">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+      <div class="me-auto">
+        <h2 class="h4 mb-1">Follow one booking</h2>
+        <p class="text-body-secondary mb-0">A made-up member books a hidden class. Each stop lights up with its time.</p>
+      </div>
+      <button type="button" class="btn btn-primary phone-wide" (click)="run()" [disabled]="running()">
+        {{ running() ? 'Booking…' : steps().length ? 'Send another' : 'Send a booking' }}
+      </button>
+    </div>
+    @if (error()) { <p class="text-danger" role="alert">{{ error() }}</p> }
+
+    <ol class="pipeline" aria-live="polite">
+      @for (stage of stages(); track stage.title) {
+        <li [class.done]="stage.step?.done" [class.missed]="stage.step && !stage.step.done" [class.waiting]="running()">
+          <span class="stop"><app-icon [name]="stage.icon" [size]="22" /></span>
+          <div>
+            <strong class="d-block">{{ stage.title }}</strong>
+            <span class="badge rounded-pill text-bg-secondary mb-1">{{ stage.tool }}</span>
+            <span class="d-block small text-body-secondary">{{ stage.why }}</span>
+            @if (stage.step; as step) {
+              <span class="d-block small fw-semibold mt-1">{{ step.done ? step.millis + ' ms' : 'Not seen in time' }}</span>
+              @if (step.done && stage.showDetail) { <span class="d-block small text-body-secondary">{{ step.detail }}</span> }
+            }
+          </div>
+        </li>
+      }
+    </ol>
+    @if (steps().length) {
+      <p class="small text-body-secondary mt-3 mb-0">Times are measured on the server from the start. The payment is made up and the demo data is deleted afterwards.</p>
+    }
+  </div>
+</section>

@@ -3,10 +3,13 @@ package com.fitconnect;
 import com.fitconnect.booking.Booking;
 import com.fitconnect.booking.BookingService;
 import com.fitconnect.booking.CheckoutService;
+import com.fitconnect.booking.HoldExpiry;
+import com.fitconnect.booking.RefundService;
 import com.fitconnect.common.ApiException;
 import com.fitconnect.demo.RaceService;
 import com.fitconnect.events.EventPublisher;
 import com.fitconnect.events.OutboxRelay;
+import com.fitconnect.membership.MembershipService;
 import com.fitconnect.payment.SimulatedGateway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +36,9 @@ class BookingTest {
 
     @Autowired BookingService bookings;
     @Autowired CheckoutService checkout;
+    @Autowired HoldExpiry holds;
+    @Autowired RefundService refunds;
+    @Autowired MembershipService memberships;
     @Autowired SimulatedGateway gateway;
     @Autowired RaceService race;
     @Autowired OutboxRelay relay;
@@ -134,7 +140,7 @@ class BookingTest {
         Booking held = bookings.hold(key(), id, "a@example.com");
         db.sql("update booking set created_at = now() - interval '11 minutes' where id = ?")
                 .param(held.id()).update();
-        bookings.expireHolds();
+        holds.expireHolds();
         assertEquals("EXPIRED", bookings.find(held.id(), "a@example.com").status());
         assertEquals(0, seatsTaken(id));
     }
@@ -169,6 +175,30 @@ class BookingTest {
         assertEquals(0, seatsTaken(id));
         assertEquals(1, count("select count(*) from payment where status = 'REFUNDED' and booking_id = ?",
                 booking.id()));
+    }
+
+    @Test
+    void aRefundLeftPendingIsTriedAgain() {
+        Booking booking = paid(newClass("t", 1), "a@example.com");
+        checkout.cancel(booking.id(), "a@example.com");
+        db.sql("update payment set status = 'REFUND_PENDING', refund_after = now() where booking_id = ?")
+                .param(booking.id()).update();
+        refunds.retry();
+        assertEquals(1, count("select count(*) from payment where status = 'REFUNDED' and booking_id = ?",
+                booking.id()));
+    }
+
+    @Test
+    void freeDaysGivenTogetherAllCount() throws Exception {
+        String email = UUID.randomUUID() + "@example.com";
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 5; i++) {
+                pool.submit(() -> memberships.grant(email));
+            }
+        }
+        assertEquals(1, count("""
+                select count(*) from (select max(valid_until) as until from membership where member_email = ?) m
+                where until > now() + interval '149 days'""", email));
     }
 
     @Test

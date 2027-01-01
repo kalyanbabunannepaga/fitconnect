@@ -57,7 +57,7 @@
           <p class="form-text mb-0">All details are needed. For adults. Health details are not saved or sent to the AI.</p>
         </fieldset>
         <button type="submit" class="btn btn-primary go" [disabled]="busy() || member() !== true">
-          {{ planning() ? 'Thinking…' : '✨ Plan my week' }}
+          {{ planning() ? 'Thinking…' : 'Plan my week' }}
         </button>
       </div>
     </form>
@@ -71,7 +71,7 @@
             <div class="orbit">
               @for (w of workouts; track w; let n = $index) {
                 <span class="slot" [style.rotate.deg]="n * 60">
-                  <span class="chip" [style.rotate.deg]="n * -60"><span class="upright" [style.--d]="n * 250 + 'ms'">{{ w }}</span></span>
+                  <span class="chip" [style.rotate.deg]="n * -60"><span class="upright" [style.--d]="n * 250 + 'ms'"><app-icon [name]="w" /></span></span>
                 </span>
               }
             </div>
@@ -131,7 +131,7 @@
             <ul class="list-group list-group-flush mb-3">
               @for (dish of menu.dishes; track dish.time) {
                 <li class="list-group-item d-flex align-items-center gap-3">
-                  <span class="fs-4" aria-hidden="true">{{ meals[dish.time].icon }}</span>
+                  <app-icon class="text-primary" [name]="meals[dish.time].icon" />
                   <span>
                     <span class="d-block small text-body-secondary">{{ meals[dish.time].label }}</span>
                     <span class="fw-semibold">{{ dish.name }}</span>

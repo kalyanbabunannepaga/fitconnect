@@ -142,7 +142,40 @@ h1, h2, h3, .navbar-brand { font-weight: 700; letter-spacing: -.025em; }
 .slot-time { min-width: 6.5rem; font-variant-numeric: tabular-nums; }
 
 .chat { display: flex; flex-direction: column; gap: .5rem; max-height: 20rem; overflow-y: auto; }
-.chat-tall { min-height: 18rem; max-height: 26rem; }
+.chat-tall { height: min(26rem, 60vh); max-height: none; }
+/* Fills what is left of its card, so the card ends level with the column beside it and long chats scroll. */
+.chat-fill { flex: 1 1 0; min-height: 22rem; max-height: none; }
+/* A booking's journey: stops joined by a line, across on wide screens and down on a phone. */
+.pipeline { display: grid; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.pipeline li { position: relative; display: flex; gap: .9rem; }
+.pipeline li:not(:last-child)::after { content: ''; position: absolute; left: 1.5rem; top: 3rem; bottom: -1.25rem; width: 2px; background: rgb(120 120 128 / .3); transition: background .4s; }
+.pipeline li.done:not(:last-child)::after { background: var(--bs-primary); }
+.stop { flex: none; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; border: 2px solid rgb(120 120 128 / .3); color: var(--bs-secondary-color); transition: color .4s, border-color .4s, box-shadow .4s; }
+.pipeline li.done .stop { border-color: var(--bs-primary); box-shadow: 0 0 0 5px rgb(var(--bs-primary-rgb) / .2); color: var(--bs-primary); }
+.pipeline li.missed .stop { border-color: var(--bs-warning); color: var(--bs-warning); }
+.pipeline li.waiting .stop { animation: waiting 1s ease-in-out infinite alternate; }
+@keyframes waiting { to { border-color: var(--bs-primary); } }
+/* From an upright iPad upwards there is room for all five side by side. */
+@media (min-width: 768px) {
+  .pipeline { grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+  .pipeline li { flex-direction: column; align-items: center; text-align: center; }
+  .pipeline li:not(:last-child)::after { left: calc(50% + 1.9rem); right: calc(-50% + .9rem); top: 1.5rem; bottom: auto; width: auto; height: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .pipeline li.waiting .stop { animation: none; } }
+/* Side by side, both columns fit the window, so the reply box stays in view and the side column scrolls. */
+@media (min-width: 992px) {
+  .talk > * { height: max(28rem, calc(100dvh - 15.5rem)); }
+  .talk-side { overflow-y: auto; }
+  .talk-side > * { flex-shrink: 0; }
+}
+/* The front desk chat has its own Send button where the floating assistant would sit on top of it. */
+body:has(app-support) .fab { display: none; }
+/* Green and grey are unreadable on the blue of the chosen chat, so presence takes the row's own colour there. */
+.thread-list .active app-presence span { color: inherit !important; }
+.thread-list { max-height: min(30rem, 60vh); overflow-y: auto; }
+/* As in a messenger: a short conversation starts at the bottom, next to where you type. */
+.chat-talk > :first-child { margin-top: auto; }
+.bubble .meta { display: block; margin-top: .15rem; font-size: .7rem; opacity: .7; text-align: right; }
 .bubble { align-self: flex-start; max-width: 85%; margin: 0; padding: .55rem .9rem; border-radius: 1.1rem; background: rgb(120 120 128 / .14); white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.mine { align-self: flex-end; background: var(--bs-primary); color: #fff; }
 
@@ -182,6 +215,12 @@ main .card.glass, main .list-group.glass {
 .navbar .navbar-nav .nav-link { padding: .4rem .9rem; border: 0; border-radius: 980px; transition: background-color .2s, color .2s, box-shadow .2s; }
 .navbar .navbar-nav .nav-link:hover { background: rgb(0 102 204 / .10); color: var(--bs-primary); }
 .navbar .navbar-nav .nav-link.active { background: var(--bs-primary); color: #fff; font-weight: 600; box-shadow: 0 6px 16px -4px rgb(0 102 204 / .55); }
+.navbar .navbar-nav .nav-link, .navbar .btn { white-space: nowrap; }
+/* An iPad on its side: the whole menu is shown, so it is packed tighter to stay on one line. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .navbar .navbar-nav { font-size: .875rem; }
+  .navbar .navbar-nav .nav-link { padding-inline: .55rem; }
+}
 .nav-pills .nav-link:not(.active):hover { background: rgb(0 102 204 / .10); }
 .nav-pills .nav-link.active { box-shadow: 0 6px 16px -4px rgb(0 102 204 / .55); }
 
@@ -192,17 +231,17 @@ main .card.glass, main .list-group.glass {
  * Only opacity and transform change, which phones can animate smoothly. Hidden links cannot get the focus.
  */
 @media (max-width: 991px) {
-  .navbar .navbar-collapse {
+  .navbar-expand-lg .navbar-collapse {
     display: block; position: absolute; top: calc(100% + .5rem); inset-inline: 0; padding: .5rem .75rem .75rem;
     max-height: calc(100dvh - 6.5rem); overflow-y: auto; overscroll-behavior: contain;
     background: var(--panel-bg); border-radius: 1.5rem; box-shadow: 0 18px 40px -12px rgb(31 45 90 / .35);
     visibility: hidden; opacity: 0; transform: translateY(-.75rem) scale(.98); transform-origin: top;
     transition: opacity .2s ease, transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s .28s;
   }
-  .navbar .navbar-collapse.show { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
-  .navbar .navbar-nav { padding-top: 0; }
-  .navbar .navbar-nav .nav-link { padding-block: .65rem; }
-  .navbar .navbar-nav .btn { width: 100%; margin-top: .5rem; }
+  .navbar-expand-lg .navbar-collapse.show { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+  .navbar-expand-lg .navbar-nav { padding-top: 0; }
+  .navbar-expand-lg .navbar-nav .nav-link { padding-block: .65rem; }
+  .navbar-expand-lg .navbar-nav .btn { width: 100%; margin-top: .5rem; }
 }
 
 /* Touch screens: controls are at least 44px tall. Fields use 16px text, because iPhones zoom in on anything smaller. */
@@ -211,6 +250,8 @@ main .card.glass, main .list-group.glass {
   a.btn { display: inline-flex; align-items: center; justify-content: center; }
   .btn-sm { --bs-btn-padding-x: 1rem; --bs-btn-font-size: .9375rem; }
   .form-control, .form-select { font-size: 1rem; }
+  /* Padding instead of a flex box, which would remove the arrow. */
+  details summary { padding-block: .7rem; }
   .form-check-input { width: 1.35em; height: 1.35em; margin-top: .1em; }
   .form-check { padding-block: .35rem; padding-left: 1.9em; }
   .form-check .form-check-input { margin-left: -1.9em; }
@@ -232,13 +273,8 @@ main .card.glass, main .list-group.glass {
 }
 
 @media (max-width: 767px) {
-  /* The days stay on one line that slides sideways. The faded edge shows there are more. */
-  .day-strip {
-    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-    margin-inline: -.75rem; padding: .25rem 3rem .75rem .75rem;
-    mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent);
-  }
-  .day-strip::-webkit-scrollbar { display: none; }
+  /* The days wrap, so every day is visible without scrolling. */
+  .day-strip .nav-link { padding-inline: .8rem; border: 1px solid var(--field-edge); }
 
   .phone-wide, .row-actions { width: 100%; }
   .row-actions > * { flex: 1 1 0; }
@@ -247,6 +283,12 @@ main .card.glass, main .list-group.glass {
   .dots { gap: 3px; }
   .fab { width: 3.25rem; height: 3.25rem; font-size: 1.65rem; }
   body:has(.bot) { overflow: hidden; }
+}
+
+/* The narrowest phones: the signed-out links stay on one line. */
+@media (max-width: 359px) {
+  .navbar-expand .navbar-nav .nav-link { padding-inline: .5rem; }
+  .navbar-expand .btn-sm { --bs-btn-padding-x: .75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

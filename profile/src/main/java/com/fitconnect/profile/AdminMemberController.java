@@ -19,11 +19,11 @@ public class AdminMemberController {
     }
 
     private final AccountService accounts;
-    private final TokenService tokens;
+    private final MemberBlocking blocking;
 
-    public AdminMemberController(AccountService accounts, TokenService tokens) {
+    public AdminMemberController(AccountService accounts, MemberBlocking blocking) {
         this.accounts = accounts;
-        this.tokens = tokens;
+        this.blocking = blocking;
     }
 
     /** Every member and whether they are blocked. */
@@ -35,9 +35,6 @@ public class AdminMemberController {
     /** Blocks or unblocks a member. Blocking also ends their logins. */
     @PutMapping("/{id}/blocked")
     public void block(@PathVariable long id, @RequestBody Block body) {
-        accounts.setBlocked(id, body.blocked());
-        if (body.blocked()) {
-            tokens.revokeAll(id);
-        }
+        blocking.setBlocked(id, body.blocked());
     }
 }

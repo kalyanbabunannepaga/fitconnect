@@ -73,11 +73,18 @@ export class Login {
         this.enableFields();
         return;
       }
-      this.auth.set(
+      const session =
         this.mode() === 'join' ? await this.api.register(name, email, password, this.sentTo() ? code : undefined)
           : this.mode() === 'code' ? await this.api.codeLogin(email, code)
           : this.mode() === 'reset' ? await this.api.resetPassword(email, code, password)
-            : await this.api.login(email, password));
+            : await this.api.login(email, password, this.sentTo() ? code : undefined);
+      if (!session) {
+        // The password is right, but this address was never confirmed. The server has just sent a code.
+        this.sentTo.set(email);
+        this.enableFields();
+        return;
+      }
+      this.auth.set(session);
       await this.welcome();
     } catch (e) {
       this.error.set(errorMessage(e));

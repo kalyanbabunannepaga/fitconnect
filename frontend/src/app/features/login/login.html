@@ -2,9 +2,9 @@
   <div class="col-lg-5 order-2 order-lg-1">
     <h2 class="display-6 fw-semibold mb-3">Your week at the gym, in one place.</h2>
     <ul class="list-unstyled text-body-secondary vstack gap-2 mb-0">
-      <li>Coached classes every day, 6:30 am to 8 pm</li>
+      <li>Coached classes every day, first at 6:30 am, last at 8 pm</li>
       <li>Book, move or cancel a class in a few taps</li>
-      <li>Ask the gym assistant what is on today</li>
+      <li>Members can ask the gym assistant what is on today</li>
       <li>7 days free for new members</li>
     </ul>
   </div>
@@ -28,7 +28,8 @@
         </div>
         @if (sentTo()) {
           <p class="small text-body-secondary mb-0" role="status">
-            {{ mode() === 'join' ? 'Check ' + sentTo() + ' for your code. It expires in 10 minutes.'
+            {{ mode() === 'password' ? 'Please confirm your email once. We sent a code to ' + sentTo() + '. It expires in 5 minutes.'
+                : mode() === 'join' ? 'Check ' + sentTo() + ' for your code. It expires in 10 minutes.'
                 : 'If ' + sentTo() + ' has an account, a code is on its way. It expires in 5 minutes.' }}
             <button type="button" class="btn btn-link btn-sm p-0 align-baseline" (click)="switchTo(mode())">Change email</button>
           </p>
@@ -45,6 +46,7 @@
             <input id="password" type="password" class="form-control" formControlName="password"
                    [autocomplete]="mode() === 'password' ? 'current-password' : 'new-password'" [class.is-invalid]="invalid('password')">
             <div class="invalid-feedback">Use 8 to 72 characters.</div>
+            @if (mode() !== 'password') { <div class="form-text">8 to 72 characters.</div> }
           </div>
         }
         @if (emailCode() && mode() === 'password') {

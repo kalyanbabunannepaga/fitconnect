@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth';
+import { Checkout } from './core/checkout';
+import { Confirm } from './core/confirm';
 import { Assistant } from './features/assistant/assistant';
 import { Navbar } from './layout/navbar/navbar';
 import { CheckoutDialog } from './shared/checkout-dialog/checkout-dialog';
@@ -17,13 +19,18 @@ const PRIVATE_PATHS = ['/bookings', '/membership', '/messages', '/admin', '/prof
 export class App {
   protected readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly checkout = inject(Checkout);
+  private readonly confirm = inject(Confirm);
 
   constructor() {
-    // Leave private pages when the login ends.
+    // Leave private pages when the login ends, and close open windows so the next person never sees them.
     effect(() => {
-      if (!this.auth.session() && PRIVATE_PATHS.includes(untracked(() => this.router.url))) {
-        this.router.navigateByUrl('/login');
-      }
+      if (this.auth.session()) return;
+      untracked(() => {
+        this.checkout.due()?.finish(false);
+        this.confirm.question()?.answer(false);
+        if (PRIVATE_PATHS.includes(this.router.url)) this.router.navigateByUrl('/login');
+      });
     });
   }
 }

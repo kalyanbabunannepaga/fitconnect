@@ -1,6 +1,8 @@
 package com.fitconnect.assistant;
 
 import com.fitconnect.auth.CurrentUser;
+import com.fitconnect.booking.BookingService;
+import com.fitconnect.membership.MembershipService;
 import com.fitconnect.common.ApiException;
 import com.fitconnect.common.IndiaTime;
 import org.springframework.stereotype.Component;
@@ -11,25 +13,12 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /** Keyword commands. This is not AI; it is what runs until a language model is configured. */
 @Component
 public class CommandEngine implements AssistantEngine {
-
-    private static final Pattern BOOK = Pattern.compile("^book\\s+#?(\\d{1,12})$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern CANCEL = Pattern.compile("^cancel\\s+(?=[0-9a-f-]*\\d)([0-9a-f-]{6,36})$",
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern MOVE =
-            Pattern.compile("^move\\s+([0-9a-f-]{6,36})\\s+(?:to\\s+)?#?(\\d{1,12})$", Pattern.CASE_INSENSITIVE);
-    /** Needs the colon, so a question about the admin is not sent to them by accident. */
-    private static final Pattern ADMIN = Pattern.compile("^admin:\\s*(.+)$",
-            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
-    private static final Pattern ASK_CANCEL = Pattern.compile("^ask-cancel\\s+([0-9a-f-]{6,36})$");
-    private static final Pattern ASK_MOVE = Pattern.compile("^ask-move\\s+([0-9a-f-]{6,36})$");
-
-    private static final List<Pattern> EXACT = List.of(ADMIN, BOOK, ASK_CANCEL, ASK_MOVE, CANCEL, MOVE);
 
     static final Choice TODAY = new Choice("Classes today", "classes today");
     static final Choice TOMORROW = new Choice("Tomorrow", "classes tomorrow");
@@ -46,10 +35,9 @@ public class CommandEngine implements AssistantEngine {
         this.tools = tools;
     }
 
-    /** Whether this is an exact command, as the buttons send, and not an everyday sentence. */
+    /** Whether the text is an exact command, such as the one a button sends. */
     public boolean isCommand(String message) {
-        String text = message.trim();
-        return EXACT.stream().anyMatch(pattern -> pattern.matcher(text).matches());
+        return ChatCommand.parse(message).isPresent();
     }
 
     @Override
@@ -61,50 +49,41 @@ public class CommandEngine implements AssistantEngine {
     public Answer reply(CurrentUser user, List<Turn> history, String message) {
         String text = message.trim();
         try {
-            Answer answer = run(user, text);
-            return answer != null ? answer : understand(user, text.toLowerCase(Locale.ROOT));
+            return ChatCommand.parse(text).map(command -> run(user, command))
+                    .orElseGet(() -> understand(user, text.toLowerCase(Locale.ROOT)));
         } catch (ApiException e) {
             return Answer.of(e.getMessage(), MINE, TODAY);
         }
     }
 
-    /** Runs an exact command, or returns null if this is not one. */
-    private Answer run(CurrentUser user, String text) {
-        Matcher admin = ADMIN.matcher(text);
-        if (admin.matches()) {
-            return Answer.of(tools.contactAdmin(user, admin.group(1)),
+    // The switch covers every command, so adding one does not compile until it is handled here.
+    private Answer run(CurrentUser user, ChatCommand command) {
+        return switch (command) {
+            case ChatCommand.TellAdmin tell -> Answer.of(tools.contactAdmin(user, tell.message()),
                     new Choice("Open the conversation", "@messages"));
-        }
-        Matcher book = BOOK.matcher(text);
-        if (book.matches()) {
-            return Answer.of(tools.book(user, Long.parseLong(book.group(1))), new Choice("Pay now", "@bookings"));
-        }
-        Matcher askCancel = ASK_CANCEL.matcher(text);
-        if (askCancel.matches()) {
-            return askCancel(user, askCancel.group(1));
-        }
-        Matcher askMove = ASK_MOVE.matcher(text);
-        if (askMove.matches()) {
-            List<Choice> times = tools.moveChoices(user, askMove.group(1));
-            return new Answer(times.isEmpty() ? "There is no other time open for that class."
-                    : "Pick the new time:", times);
-        }
-        Matcher cancel = CANCEL.matcher(text);
-        if (cancel.matches()) {
-            return Answer.of(tools.cancel(user, cancel.group(1)), MINE);
-        }
-        Matcher move = MOVE.matcher(text);
-        if (move.matches()) {
-            return Answer.of(tools.reschedule(user, move.group(1), Long.parseLong(move.group(2))), MINE);
-        }
-        return null;
+            case ChatCommand.Book book -> Answer.of(tools.book(user, book.slotId()),
+                    new Choice("Pay now", "@bookings"));
+            case ChatCommand.AskCancel ask -> askCancel(user, ask.bookingCode());
+            case ChatCommand.AskMove ask -> askMove(user, ask.bookingCode());
+            case ChatCommand.Cancel cancel -> Answer.of(tools.cancel(user, cancel.bookingCode()), MINE);
+            case ChatCommand.Move move ->
+                    Answer.of(tools.reschedule(user, move.bookingCode(), move.slotId()), MINE);
+        };
+    }
+
+    private Answer askMove(CurrentUser user, String bookingCode) {
+        List<Choice> times = tools.moveChoices(user, bookingCode);
+        return new Answer(times.isEmpty() ? "There is no other time open for that class."
+                : "Pick the new time:", times);
     }
 
     private Answer askCancel(CurrentUser user, String bookingCode) {
         String booking = tools.describe(user, bookingCode);
         return booking == null ? Answer.of("I could not find that booking.", MINE)
                 : Answer.of("Cancel " + booking + "?",
-                new Choice("Yes, cancel it", "cancel " + bookingCode), new Choice("Keep it", "my bookings"));
+
+                        new Choice("Yes, cancel it", new ChatCommand.Cancel(bookingCode).text()),
+                        new Choice("Keep it", "my bookings"));
     }
 
     /** Picks out what the member means from an everyday sentence. It never books or cancels by itself. */
@@ -112,28 +91,28 @@ public class CommandEngine implements AssistantEngine {
         String wanted = CLASSES.stream().filter(text::contains).findFirst().orElse("");
         LocalDate day = day(text);
         if (has(text, "cancel")) {
-            return pick(user, "Which one should I cancel?", "Cancel", "ask-cancel ");
+            return pick(user, "Which one should I cancel?", "Cancel", ChatCommand.AskCancel::new);
         }
         if (has(text, "reschedule|move|change|shift")) {
-            return pick(user, "Which booking should I move?", "Move", "ask-move ");
+            return pick(user, "Which booking should I move?", "Move", ChatCommand.AskMove::new);
         }
         if (has(text, "my booking|my bookings|my class|my classes|booked")) {
-            List<Choice> choices = new ArrayList<>(tools.bookingChoices(user, "Move", "ask-move "));
-            choices.addAll(tools.bookingChoices(user, "Cancel", "ask-cancel "));
+            List<Choice> choices = new ArrayList<>(tools.bookingChoices(user, "Move", ChatCommand.AskMove::new));
+            choices.addAll(tools.bookingChoices(user, "Cancel", ChatCommand.AskCancel::new));
             return choices.isEmpty() ? Answer.of("You have no bookings yet.", TODAY, TOMORROW)
                     : new Answer(tools.myBookings(user).replaceAll("(?m)^[0-9a-f]{8} ", ""), choices);
         }
         if (has(text, "price|prices|cost|fee|fees|membership|subscription|subscribe|trial|how much")) {
-            return Answer.of("New members get 7 days free. Membership is ₹999 for 30 days, and each class is ₹299.",
+            return Answer.of(prices(),
                     new Choice("See membership", "@membership"), TODAY);
         }
         if (!wanted.isEmpty() || day != null
                 || has(text, "book|slot|slots|class|classes|schedule|timing|timings|timetable|available")) {
-            List<Choice> open = tools.slotChoices(wanted, day, "book ");
+            List<Choice> open = tools.slotChoices(wanted, day);
             if (!open.isEmpty()) {
                 return new Answer("Tap a class to hold your seat:", open);
             }
-            List<Choice> next = tools.slotChoices(wanted, null, "book ");
+            List<Choice> next = tools.slotChoices(wanted, null);
             return next.isEmpty() ? Answer.of("No open classes match that.", TODAY, DESK)
                     : new Answer("Nothing open then. These are next:", next);
         }
@@ -147,7 +126,14 @@ public class CommandEngine implements AssistantEngine {
                 + "or you can ask the front desk.", TODAY, MINE, PRICE, DESK);
     }
 
-    private Answer pick(CurrentUser user, String question, String verb, String command) {
+    private static String prices() {
+        return "New members get %d days free. Membership is ₹%d for %d days, and each class is ₹%d.".formatted(
+                MembershipService.TRIAL_DAYS, MembershipService.PRICE_PAISE / 100, MembershipService.DAYS,
+                BookingService.PRICE_PAISE / 100);
+    }
+
+    private Answer pick(CurrentUser user, String question, String verb,
+                        Function<String, ChatCommand> command) {
         List<Choice> mine = tools.bookingChoices(user, verb, command);
         return mine.isEmpty() ? Answer.of("You have no active bookings.", TODAY, TOMORROW)
                 : new Answer(question, mine);

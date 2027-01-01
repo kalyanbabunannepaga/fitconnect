@@ -14,7 +14,11 @@ public interface AssistantEngine {
     }
 
     /** A button under a reply. Tapping it sends {@code send}; a value starting with "@" opens that page. */
-    record Choice(String label, String send) {
+    record Choice(String label, String send, AdminAction action) {
+        /** A button that only sends text. */
+        public Choice(String label, String send) {
+            this(label, send, null);
+        }
     }
 
     /** A reply and the buttons under it. */

@@ -2,14 +2,12 @@ package com.fitconnect.web;
 
 import com.fitconnect.auth.CurrentUser;
 import com.fitconnect.booking.Booking;
+import com.fitconnect.booking.BookingRequests;
 import com.fitconnect.booking.BookingService;
 import com.fitconnect.booking.BookingView;
 import com.fitconnect.booking.CheckoutService;
-import com.fitconnect.common.ApiException;
-import com.fitconnect.common.RateLimiter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -30,9 +28,6 @@ import java.util.UUID;
 @RequestMapping("/api/bookings")
 public class BookingController {
 
-    private static final int BOOKINGS_PER_MINUTE = 30;
-    private static final int MAX_KEY_LENGTH = 64;
-
     /** The class to book. */
     public record BookRequest(@Positive long sessionId) {
     }
@@ -43,12 +38,12 @@ public class BookingController {
 
     private final BookingService bookings;
     private final CheckoutService checkout;
-    private final RateLimiter limits;
+    private final BookingRequests requests;
 
-    public BookingController(BookingService bookings, CheckoutService checkout, RateLimiter limits) {
+    public BookingController(BookingService bookings, CheckoutService checkout, BookingRequests requests) {
         this.bookings = bookings;
         this.checkout = checkout;
-        this.limits = limits;
+        this.requests = requests;
     }
 
     /** The member's latest bookings. */
@@ -61,14 +56,13 @@ public class BookingController {
     @PostMapping
     public Booking book(@AuthenticationPrincipal Jwt jwt, @RequestHeader("Idempotency-Key") String key,
                         @Valid @RequestBody BookRequest request) {
-        if (key.isBlank() || key.length() > MAX_KEY_LENGTH) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Idempotency-Key must be 1 to " + MAX_KEY_LENGTH + " characters");
-        }
-        CurrentUser user = CurrentUser.from(jwt);
-        limits.check("book:" + user.id(), BOOKINGS_PER_MINUTE);
-        // Keys are scoped to the member, so one member can never replay another's request.
-        return checkout.start(user.id() + ":" + key, request.sessionId(), user.email());
+        return requests.book(CurrentUser.from(jwt), key, request.sessionId());
+    }
+
+    /** The order to pay for an unpaid booking. */
+    @PostMapping("/{id}/order")
+    public Booking order(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return checkout.order(id, CurrentUser.from(jwt).email());
     }
 
     /** Confirms a booking with the proof from the payment window. */

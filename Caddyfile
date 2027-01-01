@@ -1,4 +1,8 @@
 {$SITE_ADDRESS} {
 	encode zstd gzip
-	reverse_proxy gateway:8080
+	reverse_proxy gateway:8080 {
+		# The gateway believes this header, and Caddy would pass a visitor's own copy through: a new made-up
+		# address on every request got round the login limit. X-Forwarded-For, which Caddy writes, stays.
+		header_up -Forwarded
+	}
 }

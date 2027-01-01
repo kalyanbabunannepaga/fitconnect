@@ -1,0 +1,32 @@
+<section class="card glass">
+  <div class="card-body">
+    <h2 class="h5 mb-1">Class demand</h2>
+    <p class="small text-body-secondary">The next 7 days. Ask the assistant "which classes need more slots?" for the same in words.</p>
+    @if (status()) { <div class="alert alert-info py-2" role="status">{{ status() }}</div> }
+    <ul class="list-group">
+      @for (c of classes(); track c.title) {
+        <li class="list-group-item d-flex flex-wrap align-items-center gap-3">
+          <div class="row-text me-auto">
+            <strong>{{ c.title }}</strong>
+            <span class="d-block small text-body-secondary">{{ c.booked }} of {{ c.seats }} seats booked in {{ c.classes }} {{ c.classes === 1 ? 'class' : 'classes' }}@if (c.waiting) { · {{ c.waiting }} waiting}</span>
+            <div class="progress mt-1" role="progressbar" [attr.aria-label]="'Seats filled in ' + c.title"
+                 [attr.aria-valuenow]="c.booked" aria-valuemin="0" [attr.aria-valuemax]="c.seats">
+              <div class="progress-bar" [style.width.%]="100 * c.booked / c.seats"></div>
+            </div>
+          </div>
+          @if (c.suggestion; as s) {
+            <button type="button" class="btn btn-sm btn-primary phone-wide" [disabled]="busy()" (click)="add(s)">
+              Add {{ day(s.startsAt) }}, {{ time(s.startsAt) }}
+            </button>
+          } @else {
+            <span class="badge rounded-pill" [class]="c.advice === 'QUIET' ? 'text-bg-secondary' : c.advice === 'ADD_SLOT' ? 'text-bg-warning' : 'text-bg-success'">
+              {{ c.advice === 'QUIET' ? 'Quiet' : c.advice === 'ADD_SLOT' ? 'Busy' : 'Fine' }}
+            </span>
+          }
+        </li>
+      } @empty {
+        <li class="list-group-item text-body-secondary">{{ classes() ? 'No classes planned.' : 'Loading…' }}</li>
+      }
+    </ul>
+  </div>
+</section>

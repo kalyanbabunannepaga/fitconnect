@@ -22,6 +22,7 @@ export DB_PASSWORD="$(grep '^DB_PASSWORD=' .env | tail -1 | cut -d= -f2-)"
     gradle:8.14-jdk21 gradle clean check --no-daemon &&
   docker run --rm -v "$PWD/gateway":/app -w /app \
     gradle:8.14-jdk21 gradle clean check --no-daemon &&
+  bash check-proxy.sh &&
   docker compose -p fitconnect up -d --build &&
   echo "Waiting for the app..." &&
   curl -sf -o /dev/null --retry 40 --retry-delay 3 --retry-all-errors http://localhost:8080/api/sessions &&

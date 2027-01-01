@@ -1,10 +1,12 @@
 import { Router } from '@angular/router';
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { AdminActions } from '../../core/admin-actions';
 import { Api } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
 import { Choice, Turn } from '../../core/models';
 import { AssistantIcon } from '../../shared/assistant-icon/assistant-icon';
+import { NewestInView } from '../../shared/newest-in-view/newest-in-view';
 
 interface Line extends Turn { choices?: Choice[]; }
 
@@ -16,9 +18,14 @@ const START: Choice[] = [
   { label: 'My bookings', send: 'my bookings' }, { label: 'Prices', send: 'price' }
 ];
 
+const ADMIN_START: Choice[] = [
+  { label: 'Classes today', send: 'classes today' }, { label: 'Add a class', send: 'I want to add a class' },
+  { label: 'Give free days', send: 'I want to give a member free days' }
+];
+
 @Component({
   selector: 'app-assistant',
-  imports: [AssistantIcon],
+  imports: [AssistantIcon, NewestInView],
   templateUrl: './assistant.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -26,20 +33,14 @@ export class Assistant {
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly admin = inject(AdminActions);
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
   protected readonly member = signal(false);
   protected readonly lines = signal<Line[]>([]);
   private owner: string | null = null;
-  private list = viewChild<ElementRef<HTMLElement>>('list');
 
   constructor() {
-    // Keep the newest message in view.
-    effect(() => {
-      this.lines(); this.busy();
-      const box = this.list()?.nativeElement;
-      if (box) setTimeout(() => box.scrollTop = box.scrollHeight);
-    });
     // Logging out or switching account closes the chat.
     effect(() => {
       if ((this.auth.session()?.email ?? null) !== this.owner) this.open.set(false);
@@ -68,16 +69,33 @@ export class Assistant {
       this.lines.set([{ role: 'assistant', text: 'Chat is for members. New here? You get 7 days free.',
         choices: [{ label: 'Start free trial', send: '@membership' }] }]);
     } else if (!could || !this.lines().length) {
-      this.lines.set([{ role: 'assistant', text: `Hi ${session.name.split(' ')[0]}! What would you like to do?`, choices: START }]);
+      this.lines.set([{ role: 'assistant', text: `Hi ${session.name.split(' ')[0]}! What would you like to do?`,
+        choices: session.role === 'ADMIN' ? ADMIN_START : START }]);
     }
   }
 
   protected choose(c: Choice): void {
-    if (c.send.startsWith('@')) {
+    if (c.action) {
+      this.apply(c);
+    } else if (c.send.startsWith('@')) {
       this.open.set(false);
       this.router.navigate([c.send.slice(1)]);
     } else {
       this.ask(c.send, c.label);
+    }
+  }
+
+  private async apply(c: Choice): Promise<void> {
+    // One change per tap: a second tap while it runs would add or grant twice.
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.lines.update(l => [...l, { role: 'user', text: c.label }]);
+    try {
+      this.say(await this.admin.run(c.action!));
+    } catch (e) {
+      this.say(errorMessage(e));
+    } finally {
+      this.busy.set(false);
     }
   }
 

@@ -56,6 +56,33 @@ class AdminAccountTest {
         assertThatThrownBy(() -> passwords.login(email, password)).isInstanceOf(ApiException.class);
     }
 
+    /** Otherwise moving the admin to another address would leave the old password working. */
+    @Test
+    void anAdminFromEarlierSettingsBecomesAMember() {
+        start(password);
+        String login = tokens.newRefreshToken(passwords.login(email, password).id());
+
+        new AdminAccountInitializer(db, encoder, tokens, attempts, "new-" + email, password).run(null);
+
+        assertThat(passwords.login(email, password).role()).isEqualTo("MEMBER");
+        assertThat(passwords.login("new-" + email, password).role()).isEqualTo("ADMIN");
+        assertThatThrownBy(() -> tokens.renew(login)).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void onlyAnAddressThatCannotGetEmailSkipsTheCode() {
+        start(password);
+        assertThat(confirmed(email)).isFalse();
+
+        String local = UUID.randomUUID() + "@fitconnect.local";
+        new AdminAccountInitializer(db, encoder, tokens, attempts, local, password).run(null);
+        assertThat(confirmed(local)).isTrue();
+    }
+
+    private boolean confirmed(String address) {
+        return db.sql("select confirmed from app_user where email = ?").param(address).query(Boolean.class).single();
+    }
+
     @Test
     void aShortPasswordCreatesNoAdmin() {
         assertThatCode(() -> start("short")).doesNotThrowAnyException();

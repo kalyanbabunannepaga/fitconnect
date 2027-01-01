@@ -1,0 +1,14 @@
+<section class="card glass">
+  <div class="card-body">
+    <h2 class="h5 mb-3">Message delivery</h2>
+    <p>@for (c of events()?.outbox ?? []; track c.status) { <span class="badge text-bg-secondary me-2">{{ c.status }}: {{ c.total }}</span> }</p>
+    <ul class="list-group list-group-flush">
+      @for (n of events()?.delivered ?? []; track n.id) {
+        <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+          <span class="fw-semibold">{{ n.message }}</span>
+          <span class="small text-body-secondary">{{ n.email }} · {{ n.source }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+</section>

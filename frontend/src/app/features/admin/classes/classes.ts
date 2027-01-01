@@ -16,7 +16,7 @@ export class AdminClasses {
   private readonly dialog = inject(Confirm);
   protected readonly day = day;
   protected readonly time = time;
-  protected readonly slots = signal<Slot[]>([]);
+  protected readonly slots = signal<Slot[] | null>(null);
   protected readonly status = signal('');
 
   constructor() {

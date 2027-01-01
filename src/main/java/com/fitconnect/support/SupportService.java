@@ -1,99 +1,113 @@
 package com.fitconnect.support;
 
 import com.fitconnect.auth.CurrentUser;
-import com.fitconnect.common.ApiException;
 import com.fitconnect.common.RateLimiter;
 import com.fitconnect.events.Outbox;
 import com.fitconnect.live.InboxChanged;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-/** The conversation between a member and the front desk. */
+/** Passes chat messages between a member and the front desk. Each device keeps its own history. */
 @Service
 public class SupportService {
 
     private static final int MESSAGES_PER_MINUTE = 20;
 
-    /** One line of a conversation. */
-    public record Message(long id, boolean fromAdmin, String body, OffsetDateTime createdAt) {
-    }
-
-    /** One member's conversation in the admin's list. Waiting means the member wrote last. */
-    public record Thread(long userId, String name, String email, String lastMessage, boolean waiting) {
-    }
-
-    private record Member(String name, String email) {
-    }
-
-    private final JdbcClient db;
+    private final Mailbox mailbox;
     private final Outbox outbox;
     private final RateLimiter limits;
     private final ApplicationEventPublisher events;
 
-    public SupportService(JdbcClient db, Outbox outbox, RateLimiter limits, ApplicationEventPublisher events) {
-        this.db = db;
+    public SupportService(Mailbox mailbox, Outbox outbox, RateLimiter limits, ApplicationEventPublisher events) {
+        this.mailbox = mailbox;
         this.outbox = outbox;
         this.limits = limits;
         this.events = events;
     }
 
-    /** The last 100 messages of one conversation, oldest first. */
-    public List<Message> messages(long userId) {
-        return db.sql("""
-                        select id, from_admin, body, created_at from (
-                            select * from support_message where user_id = ? order by id desc limit 100) m
-                        order by id""")
-                .param(userId).query(Message.class).list();
-    }
-
-    /** The latest conversations, for the admin only. */
-    public List<Thread> threads() {
-        return db.sql("""
-                        select m.user_id, m.member_name as name, m.member_email as email,
-                               m.body as last_message, not m.from_admin as waiting
-                        from (select distinct on (user_id) * from support_message order by user_id, id desc) m
-                        order by m.id desc limit 50""")
-                .query(Thread.class).list();
-    }
-
     /**
-     * Stores a message from a member. The limit is here, so every way of writing to the desk shares it.
+     * Sends a member's message to the desk and returns it, for the sender's device to keep. The limit is here,
+     * so every way of writing to the desk shares it.
      *
-     * @throws ApiException if the member has sent too many messages this minute
+     * @throws com.fitconnect.common.ApiException if the member sends too fast or too much is still waiting
      */
-    public void fromMember(CurrentUser member, String body) {
+    public Message fromMember(CurrentUser member, String body) {
         limits.check("support:" + member.id(), MESSAGES_PER_MINUTE);
-        insert(member.id(), member.name(), member.email(), false, body);
+        Message message = message(member.id(), member.name(), member.email(), false, body);
+        mailbox.put(Mailbox.DESK, message);
         events.publishEvent(new InboxChanged(member.email()));
+        events.publishEvent(new MemberWrote(member, message));
+        return message;
     }
 
     /**
-     * Stores the admin's answer and notifies the member.
+     * The same, for a message the server sends in the member's name (the assistant). The member's device has
+     * not seen it, so a copy is left for it too.
      *
-     * @throws ApiException if this member never wrote to the desk
+     * @throws com.fitconnect.common.ApiException as {@link #fromMember}
+     */
+    public void fromAssistant(CurrentUser member, String body) {
+        mailbox.put(Mailbox.member(member.id()), fromMember(member, body));
+    }
+
+    /**
+     * Sends the admin's answer to a member and notifies them. The name and address come from the admin's copy
+     * of the conversation, as the server keeps none.
+     *
+     * @throws com.fitconnect.common.ApiException if too much is still waiting for this member
      */
     @Transactional
-    public void fromAdmin(long userId, String body) {
-        Member member = db.sql("""
-                        select member_name as name, member_email as email from support_message
-                        where user_id = ? order by id desc limit 1""")
-                .param(userId).query(Member.class).optional()
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
-        insert(userId, member.name(), member.email(), true, body);
-        outbox.add("ADMIN_REPLIED", UUID.randomUUID(), member.email(), "The gym admin replied to your message");
+    public Message fromAdmin(long userId, String name, String email, String body) {
+        Message message = message(userId, name, email, true, body);
+        // The notification first: if the mailbox is full, the transaction takes it back.
+        outbox.add("ADMIN_REPLIED", UUID.randomUUID(), email, "The gym admin replied to your message");
+        mailbox.put(Mailbox.member(userId), message);
+        events.publishEvent(new InboxChanged(email));
+        return message;
     }
 
-    private void insert(long userId, String name, String email, boolean fromAdmin, String body) {
-        db.sql("""
-                        insert into support_message (user_id, member_name, member_email, from_admin, body)
-                        values (?, ?, ?, ?, ?)""")
-                .params(userId, name, email, fromAdmin, body.trim()).update();
+    /**
+     * Sends an AI written answer to the member, and a copy to the desk so the admin sees what was said.
+     * No notification is sent: the chat itself shows it.
+     *
+     * @throws com.fitconnect.common.ApiException if too much is still waiting on either side
+     */
+    public void autoReply(Message question, String body) {
+        Message answer = new Message(UUID.randomUUID().toString(), question.userId(), question.name(),
+                question.email(), true, body.trim(), OffsetDateTime.now(), true);
+        mailbox.put(Mailbox.member(question.userId()), answer);
+        mailbox.put(Mailbox.DESK, answer);
+        events.publishEvent(new InboxChanged(question.email()));
+    }
+
+    /** What is waiting for this member's device. */
+    public List<Message> waitingFor(long userId) {
+        return mailbox.waiting(Mailbox.member(userId));
+    }
+
+    /** What is waiting for the front desk's device. */
+    public List<Message> waitingForDesk() {
+        return mailbox.waiting(Mailbox.DESK);
+    }
+
+    /** The member's device has saved these. */
+    public void receivedByMember(long userId, Collection<String> ids) {
+        mailbox.received(Mailbox.member(userId), ids);
+    }
+
+    /** The front desk's device has saved these. */
+    public void receivedByDesk(Collection<String> ids) {
+        mailbox.received(Mailbox.DESK, ids);
+    }
+
+    private static Message message(long userId, String name, String email, boolean fromAdmin, String body) {
+        return new Message(UUID.randomUUID().toString(), userId, name, email, fromAdmin, body.trim(),
+                OffsetDateTime.now(), false);
     }
 }

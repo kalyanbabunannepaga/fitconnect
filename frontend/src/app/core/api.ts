@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Account, Plan, PlanRequest, ActiveMembership, Member, Slot, Booking, MyBooking, Notice, Message, Thread, Events, Membership, Order, Config, Session, Turn, RaceResult, PaymentApproval, NewSlot, Answer, LoginOptions } from './models';
+import { Account, Plan, PlanRequest, ActiveMembership, Member, Slot, Booking, MyBooking, Notice, Message, Presence, Events, Membership, Order, Config, Session, Turn, RaceResult, PaymentApproval, NewSlot, Answer, LoginOptions, Demand, Place, TraceStep } from './models';
 
 /** Every call the app makes to the server. */
 @Injectable({ providedIn: 'root' })
@@ -9,7 +9,7 @@ export class Api {
   private readonly http = inject(HttpClient);
 
   config() { return this.get<Config>('/api/config'); }
-  login(email: string, password: string) { return this.post<Session>('/api/auth/login', { email, password }); }
+  login(email: string, password: string, code?: string) { return this.post<Session | null>('/api/auth/login', { email, password, code }); }
   loginOptions() { return this.get<LoginOptions>('/api/auth/options'); }
   sendCode(email: string) { return this.post<void>('/api/auth/code', { email }); }
   resetPassword(email: string, code: string, password: string) { return this.post<Session>('/api/auth/password/reset', { email, code, password }); }
@@ -19,6 +19,7 @@ export class Api {
   register(name: string, email: string, password: string, code?: string) { return this.post<Session>('/api/auth/register', { name, email, password, code }); }
   profile() { return this.get<Account>('/api/profile'); }
   rename(name: string) { return firstValueFrom(this.http.put<Account>('/api/profile', { name })); }
+  changePassword(current: string, next: string) { return firstValueFrom(this.http.put<Session>('/api/profile/password', { current, next })); }
   photo() { return this.get<{ photo: string | null }>('/api/profile/photo'); }
   setPhoto(photo: string | null) { return firstValueFrom(this.http.put<{ photo: string | null }>('/api/profile/photo', { photo })); }
   membership() { return this.get<Membership>('/api/membership'); }
@@ -35,13 +36,22 @@ export class Api {
   confirm(id: string, paymentId: string, signature: string) { return this.post<Booking>(`/api/bookings/${id}/confirm`, { paymentId, signature }); }
   move(id: string, sessionId: number) { return firstValueFrom(this.http.put<Booking>(`/api/bookings/${id}/slot`, { sessionId })); }
   cancel(id: string) { return firstValueFrom(this.http.delete<void>(`/api/bookings/${id}`)); }
+  order(id: string) { return this.post<Booking>(`/api/bookings/${id}/order`, null); }
+  waitlist() { return this.get<Place[]>('/api/waitlist'); }
+  joinWaitlist(sessionId: number) { return this.post<Place>(`/api/waitlist/${sessionId}`, null); }
+  leaveWaitlist(sessionId: number) { return firstValueFrom(this.http.delete<void>(`/api/waitlist/${sessionId}`)); }
+  insights() { return this.get<Demand[]>('/api/admin/insights'); }
+  trace() { return this.post<TraceStep[]>('/api/demo/trace', null); }
   inbox() { return this.get<Notice[]>('/api/notifications'); }
   messages() { return this.get<Message[]>('/api/support'); }
-  sendMessage(body: string) { return this.post<void>('/api/support', { body }); }
+  sendMessage(body: string) { return this.post<Message>('/api/support', { body }); }
+  messagesReceived(ids: string[]) { return this.post<void>('/api/support/received', { ids }); }
+  deskPresence() { return this.get<Presence>('/api/support/presence'); }
   ask(message: string, history: Turn[]) { return this.post<Answer>('/api/assistant', { message, history }); }
-  threads() { return this.get<Thread[]>('/api/admin/threads'); }
-  thread(id: number) { return this.get<Message[]>(`/api/admin/threads/${id}`); }
-  reply(id: number, body: string) { return this.post<void>(`/api/admin/threads/${id}`, { body }); }
+  deskMessages() { return this.get<Message[]>('/api/admin/chat'); }
+  deskReceived(ids: string[]) { return this.post<void>('/api/admin/chat/received', { ids }); }
+  reply(to: { userId: number; name: string; email: string }, body: string) { return this.post<Message>(`/api/admin/chat/${to.userId}`, { name: to.name, email: to.email, body }); }
+  memberPresence() { return this.get<Record<string, Presence>>('/api/admin/chat/presence'); }
   addSlot(slot: NewSlot) { return this.post<void>('/api/admin/slots', slot); }
   members() { return this.get<Member[]>('/api/admin/members'); }
   setBlocked(id: number, blocked: boolean) { return firstValueFrom(this.http.put<void>(`/api/admin/members/${id}/blocked`, { blocked })); }

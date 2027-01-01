@@ -22,7 +22,7 @@
           </div>
         </li>
       } @empty {
-        <li class="list-group-item text-body-secondary">No members found.</li>
+        <li class="list-group-item text-body-secondary">{{ members() ? 'No members found.' : 'Loading…' }}</li>
       }
     </ul>
   </div>

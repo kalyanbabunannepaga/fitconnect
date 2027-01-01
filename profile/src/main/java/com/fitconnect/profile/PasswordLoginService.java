@@ -37,12 +37,25 @@ public class PasswordLoginService {
     }
 
     /**
-     * Checks the password. Not transactional on purpose: a failed attempt must stay counted.
+     * Logs in with the password alone, and forgets earlier wrong tries.
      *
      * @return the account that owns this email and password
      * @throws ApiException with one fixed message for every kind of refusal
      */
     public AccountService.Account login(String email, String password) {
+        AccountService.Account account = check(email, password);
+        attempts.succeeded(account.id());
+        return account;
+    }
+
+    /**
+     * Checks the password, for a login that is not complete yet.
+     * Not transactional on purpose: a failed attempt must stay counted.
+     *
+     * @return the account that owns this email and password
+     * @throws ApiException with one fixed message for every kind of refusal
+     */
+    public AccountService.Account check(String email, String password) {
         Credentials found = db.sql("""
                         select id, password_hash, coalesce(locked_until > now(), false) as locked
                         from app_user where email = ?""")
@@ -55,7 +68,6 @@ public class PasswordLoginService {
             attempts.failed(found.id());
             throw refused();
         }
-        attempts.succeeded(found.id());
         return accounts.get(found.id());
     }
 

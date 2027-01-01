@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { Checkout, Due } from '../../core/checkout';
 import { errorMessage } from '../../core/errors';
+import { ModalFocus } from '../modal-focus/modal-focus';
 
 type Step = 'choose' | 'processing' | 'paid' | 'failed';
 
 @Component({
   selector: 'app-checkout-dialog',
+  imports: [ModalFocus],
   templateUrl: './checkout-dialog.html',
   styleUrl: './checkout-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -39,6 +41,11 @@ export class CheckoutDialog {
     } catch (e) {
       this.fail(errorMessage(e));
     }
+  }
+
+  /** Escape does what the window's own button would. While a payment runs there is no way out. */
+  protected escape(due: Due): void {
+    if (this.step() !== 'processing') due.finish(this.step() === 'paid');
   }
 
   protected fail(reason: string): void {

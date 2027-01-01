@@ -11,6 +11,9 @@ Payments are simulated, or Razorpay **test mode** if you add test keys. No real 
   assistant are member features, and each class costs ₹299
 - Member and admin logins (BCrypt passwords, signed JWT tokens)
 - Member-to-admin chat, and an admin screen to reply and add slots
+- With a language model set up, the admin can manage classes and members by chat; each change needs a tap
+- With a language model set up, every message to the front desk gets an AI reply, labelled as such. It can look
+  things up for that member but cannot change anything, and it does not see earlier messages
 - Assistant: keyword commands by default, a language model with tool calling if configured
 - Booking messages delivered to an in-app inbox through Kafka, and shown without reloading the page
 - A live demo: 200 people compete for 20 seats
@@ -116,6 +119,8 @@ Besides a password, a member can log in with a 6-digit code sent by email. Doubl
 - A new code can be sent once a minute; the gateway also limits requests per address.
 - The reply is the same whether or not the account exists.
 - When email is set up, sign-up also needs a code sent to the new address.
+- Accounts made before that confirm their address once, at their next login, with the password and a code.
+- On a server, `bash setup-live.command user@server your.domain` sets the Gmail sender and the admin login.
 
 ## Front end
 
@@ -143,8 +148,10 @@ The glass theme changes Bootstrap through its CSS variables.
 ## Limits
 
 - Messages go to the in-app inbox, not email or SMS.
+- Chat between a member and the front desk is not stored on the server. Each device keeps its own history, and
+  a message not yet received is held in memory, so a restart loses it. "Active now" is kept in memory too.
 - Delivery is at-least-once; the consumer ignores duplicates.
-- A failed refund is left as `REFUND_PENDING` and is not retried automatically.
+- A failed refund is left as `REFUND_PENDING` and tried again every five minutes; there is no admin screen for them.
 - The gateway counts its rate limits in Redis. The limits inside the service are counted in memory, per copy.
 - Live updates are kept in memory too. With several copies of the service, a page may learn of a change only
   from its 60-second poll.

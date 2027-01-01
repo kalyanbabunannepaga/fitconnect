@@ -3,13 +3,14 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 import { AssistantIcon } from '../../shared/assistant-icon/assistant-icon';
 import { Booker } from '../../core/booker';
+import { Icon, IconName } from '../../shared/icon/icon';
 import { errorMessage } from '../../core/errors';
 import { Plan, Slot } from '../../core/models';
 import { day, time } from '../../shared/format';
 
 @Component({
   selector: 'app-plan',
-  imports: [AssistantIcon, RouterLink],
+  imports: [AssistantIcon, Icon, RouterLink],
   templateUrl: './plan.html',
   styleUrl: './plan.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -29,14 +30,14 @@ export class PlanPage {
   protected readonly busy = signal(false);
   protected readonly status = signal('');
   protected readonly planning = signal(false);
-  protected readonly workouts = ['🏋️', '🧘', '🚴', '🔥', '🤸', '🏃'];
+  protected readonly workouts: IconName[] = ['strength', 'yoga', 'spin', 'hiit', 'move', 'run'];
   protected readonly steps = ['Reading this week’s classes', 'Matching workouts to your goal', 'Spacing out hard days', 'Putting your menu together'];
   protected readonly step = signal(0);
   /** Which day of the menu is open. */
   protected readonly menuDay = signal(0);
-  protected readonly meals: Record<string, { label: string; icon: string }> = {
-    BREAKFAST: { label: 'Breakfast', icon: '🥣' }, LUNCH: { label: 'Lunch', icon: '🍛' },
-    SNACK: { label: 'Snack', icon: '🥜' }, DINNER: { label: 'Dinner', icon: '🍲' }
+  protected readonly meals: Record<string, { label: string; icon: IconName }> = {
+    BREAKFAST: { label: 'Breakfast', icon: 'breakfast' }, LUNCH: { label: 'Lunch', icon: 'lunch' },
+    SNACK: { label: 'Snack', icon: 'snack' }, DINNER: { label: 'Dinner', icon: 'dinner' }
   };
 
   constructor() {

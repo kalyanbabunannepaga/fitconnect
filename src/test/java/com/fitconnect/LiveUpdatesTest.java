@@ -69,6 +69,16 @@ class LiveUpdatesTest {
     }
 
     @Test
+    void anAnswerFromTheDeskWaitsForTheMember() throws Exception {
+        Listener owner = listen(member, LONG);
+
+        support.fromAdmin(member.id(), member.name(), member.email(), "Yes, from 6 am.");
+
+        assertThat(owner.changes.poll(5, TimeUnit.SECONDS)).isEqualTo("data:changed");
+        assertThat(support.waitingFor(member.id())).extracting("body").containsExactly("Yes, from 6 am.");
+    }
+
+    @Test
     void theStreamEndsWithTheLogin() throws Exception {
         Listener listener = listen(member, Duration.ofSeconds(3));
         assertThat(listener.ended.await(1, TimeUnit.SECONDS)).isFalse();

@@ -1,8 +1,9 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from './api';
 import { Auth } from './auth';
+import { Chats } from './chats';
 import { refreshLive } from './live';
-import { Message, Notice } from './models';
+import { Notice } from './models';
 
 /** The notice sent with every admin reply. The reply itself is counted in the chat, so it is not counted twice. */
 const REPLY_NOTICE = 'The gym admin replied to your message';
@@ -14,14 +15,15 @@ interface Seen { notice: number; reply: number; }
 export class Inbox {
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
+  private readonly chats = inject(Chats);
   private readonly email = computed(() => this.auth.session()?.role === 'MEMBER' ? this.auth.session()!.email : null);
   private readonly seen = signal<Seen>({ notice: 0, reply: 0 });
 
   readonly notices = signal<Notice[]>([]);
-  readonly messages = signal<Message[]>([]);
+  readonly messages = computed(() => this.email() ? this.chats.messages() : []);
   readonly newUpdates = computed(() =>
     this.notices().filter(n => n.id > this.seen().notice && n.message !== REPLY_NOTICE).length);
-  readonly newReplies = computed(() => this.messages().filter(m => m.fromAdmin && m.id > this.seen().reply).length);
+  readonly newReplies = computed(() => this.messages().filter(m => m.fromAdmin && Date.parse(m.sentAt) > this.seen().reply).length);
   readonly unread = computed(() => this.newUpdates() + this.newReplies());
 
   constructor() {
@@ -30,7 +32,6 @@ export class Inbox {
       const email = this.email();
       untracked(() => {
         this.notices.set([]);
-        this.messages.set([]);
         this.seen.set(load(email));
       });
     });
@@ -42,10 +43,9 @@ export class Inbox {
     const email = this.email();
     if (!email) return;
     try {
-      const [notices, messages] = await Promise.all([this.api.inbox(), this.api.messages()]);
+      const notices = await this.api.inbox();
       if (email !== this.email()) return;
       this.notices.set(notices);
-      this.messages.set(messages);
     } catch { /* the next change or the slow poll retries */ }
   }
 
@@ -54,7 +54,7 @@ export class Inbox {
   }
 
   seeReplies(): void {
-    this.remember({ reply: Math.max(0, ...this.messages().map(m => m.id)) });
+    this.remember({ reply: Math.max(0, ...this.messages().map(m => Date.parse(m.sentAt))) });
   }
 
   private remember(latest: Partial<Seen>): void {

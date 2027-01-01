@@ -41,6 +41,7 @@ public class AdminAccountInitializer implements ApplicationRunner {
     /**
      * Makes the configured account the admin. If its role or password changes here, every login it already
      * had is ended: otherwise someone who signed up with this address earlier would become an admin too.
+     * An admin from earlier settings becomes a member, so an old address and password are not a way in.
      */
     @Override
     public void run(ApplicationArguments args) {
@@ -51,11 +52,13 @@ public class AdminAccountInitializer implements ApplicationRunner {
             log.warn("No admin account: ADMIN_PASSWORD needs at least {} characters", MIN_PASSWORD_LENGTH);
             return;
         }
+        demoteOthers();
         Existing existing = db.sql("select id, password_hash, role from app_user where email = ?")
                 .param(AccountService.normalise(email)).query(Existing.class).optional().orElse(null);
         if (existing != null && existing.role().equals("ADMIN")
                 && passwords.matches(password, existing.passwordHash())) {
             attempts.succeeded(existing.id());
+            confirmIfItCannotGetEmail(existing.id());
             return;
         }
         long id = db.sql("""
@@ -65,5 +68,19 @@ public class AdminAccountInitializer implements ApplicationRunner {
                         returning id""")
                 .params(AccountService.normalise(email), passwords.encode(password)).query(Long.class).single();
         tokens.revokeAll(id);
+        confirmIfItCannotGetEmail(id);
+    }
+
+    /** The made-up default address ends in ".local". No code can reach it, so asking would lock the admin out. */
+    private void confirmIfItCannotGetEmail(long id) {
+        if (AccountService.normalise(email).endsWith(".local")) {
+            db.sql("update app_user set confirmed = true where id = ?").param(id).update();
+        }
+    }
+
+    private void demoteOthers() {
+        db.sql("update app_user set role = 'MEMBER' where role = 'ADMIN' and email <> ? returning id")
+                .param(AccountService.normalise(email)).query(Long.class).list()
+                .forEach(tokens::revokeAll);
     }
 }
