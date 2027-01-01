@@ -116,13 +116,35 @@
       </div>
       <section class="card glass mt-3">
         <div class="card-body">
-          <h2 class="h5">A day of eating</h2>
-          <dl class="row mb-2">
-            @for (m of p.meals; track m.food) {
-              <dt class="col-sm-3">{{ m.when }}</dt><dd class="col-sm-9">{{ m.food }}</dd>
+          <h2 class="h5 mb-3">Your week of food
+            <span class="badge text-bg-secondary ms-1">{{ p.meals.source === 'ai' ? 'Arranged by AI' : 'Arranged by gym rules' }}</span>
+          </h2>
+          <ul class="nav nav-pills day-strip gap-2 mb-3" aria-label="Menu day">
+            @for (d of p.meals.days; track d.date; let n = $index) {
+              <li class="nav-item">
+                <button type="button" class="nav-link text-nowrap" [class.active]="n === menuDay()"
+                        [attr.aria-pressed]="n === menuDay()" (click)="menuDay.set(n)">{{ n === 0 ? 'Today' : day(d.date) }}</button>
+              </li>
             }
-          </dl>
-          <p class="small text-body-secondary mb-0">General ideas from gym rules, not medical advice. A dietitian can tailor them to you.</p>
+          </ul>
+          @if (p.meals.days[menuDay()]; as menu) {
+            <ul class="list-group list-group-flush mb-3">
+              @for (dish of menu.dishes; track dish.time) {
+                <li class="list-group-item d-flex align-items-center gap-3">
+                  <span class="fs-4" aria-hidden="true">{{ meals[dish.time].icon }}</span>
+                  <span>
+                    <span class="d-block small text-body-secondary">{{ meals[dish.time].label }}</span>
+                    <span class="fw-semibold">{{ dish.name }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+          <h3 class="h6">Tips for you</h3>
+          <ul class="ps-3 mb-3">
+            @for (tip of p.meals.tips; track tip) { <li>{{ tip }}</li> }
+          </ul>
+          <p class="small text-body-secondary mb-0">General ideas, not medical advice. A dietitian can tailor them to you.</p>
         </div>
       </section>
     } @else {

@@ -9,18 +9,21 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 /**
- * Suggests a week of classes with meal ideas. It works out which classes are possible for this member and
+ * Suggests a week of classes with a menu. It works out which classes are possible for this member and
  * lets the planners choose among those. Body measurements and health conditions stay in {@link Wellness}.
  */
 @Service
 public class PlanService {
 
-    /** The whole suggestion. The source is who chose the classes; meals and notes are always fixed rules. */
+    /** The whole suggestion. The source is who chose the classes; notes are always fixed rules. */
     public record Plan(String source, String summary, List<PlannedClasses.Item> items, Wellness.Body body,
-                       List<String> notes, List<Wellness.Meal> meals) {
+                       List<String> notes, MealService.Meals meals) {
     }
 
     /** What the member says about themselves. Every part is optional. */
@@ -29,10 +32,12 @@ public class PlanService {
 
     private final BookingService bookings;
     private final List<ClassPlanner> planners;
+    private final MealService meals;
 
-    public PlanService(BookingService bookings, List<ClassPlanner> planners) {
+    public PlanService(BookingService bookings, List<ClassPlanner> planners, MealService meals) {
         this.bookings = bookings;
         this.planners = planners;
+        this.meals = meals;
     }
 
     /** Plans up to this many days. Nothing is booked, and nothing the member says here is stored. */
@@ -41,9 +46,15 @@ public class PlanService {
         Wellness.Body body = Wellness.body(health.heightCm(), health.weightKg());
         Goal goal = Wellness.safeGoal(asked, body);
         Wellness.Food food = health.food() == null ? Wellness.Food.VEG : health.food();
-        PlannedClasses classes = choose(possible(email, time, conditions), goal, days);
-        return new Plan(classes.source(), classes.summary(), classes.items(), body,
-                Wellness.notes(conditions, asked, body), Wellness.meals(goal, food, conditions));
+        List<ClassSession> open = possible(email, time, conditions);
+        // Classes and meals may both ask the language model, so they are planned side by side.
+        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            CompletableFuture<MealService.Meals> menu =
+                    CompletableFuture.supplyAsync(() -> meals.suggest(goal, food, body, conditions), pool);
+            PlannedClasses classes = choose(open, goal, days);
+            return new Plan(classes.source(), classes.summary(), classes.items(), body,
+                    Wellness.notes(conditions, asked, body), menu.join());
+        }
     }
 
     /** Classes with a free seat, at the right time, safe for the member, on days without a booking. */

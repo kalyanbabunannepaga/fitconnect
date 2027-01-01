@@ -92,8 +92,9 @@ No transaction stays open while calling the payment provider (`CheckoutService`)
 
 - **Single responsibility:** controllers only translate HTTP, one for each part of the app. Booking rules,
   checkout, the timetable, notifications and support are separate services.
-- **Open/closed and substitution:** `PaymentGateway`, `EventPublisher`, `AssistantEngine` and `ClassPlanner`
-  each have two implementations. A new way to plan a week is one new class; `PlanService` does not change.
+- **Open/closed and substitution:** `PaymentGateway`, `EventPublisher`, `AssistantEngine`, `ClassPlanner`
+  and `MealPlanner` each have two implementations. A new way to plan a week is one new class; `PlanService` does
+  not change.
 - **Interface segregation:** those interfaces are small.
 - **Dependency inversion:** callers receive interfaces through their constructors.
 

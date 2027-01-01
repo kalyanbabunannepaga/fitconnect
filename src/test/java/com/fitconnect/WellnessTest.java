@@ -20,10 +20,22 @@ class WellnessTest {
     }
 
     @Test
-    void conditionsLeaveOutHardClassesAndChangeMeals() {
+    void conditionsLeaveOutHardClassesAndAddFoodTips() {
         assertTrue(Wellness.avoids(Set.of(Wellness.Condition.HIGH_BP), "HIIT Burn"));
         assertFalse(Wellness.avoids(Set.of(Wellness.Condition.DIABETES), "HIIT Burn"));
-        assertTrue(Wellness.meals(Goal.GENERAL, Wellness.Food.VEG, Set.of(Wellness.Condition.DIABETES))
-                .stream().anyMatch(m -> m.food().contains("sugary")));
+        assertTrue(tips(null, Wellness.Condition.DIABETES).contains("sugary"));
+        assertTrue(tips(null, Wellness.Condition.HIGH_BP).contains("salt"));
+        assertTrue(tips(null, Wellness.Condition.THYROID).contains("thyroid"));
+    }
+
+    @Test
+    void portionsFollowTheBmi() {
+        assertTrue(tips(Wellness.body(180, 55)).contains("bigger portions"));
+        assertTrue(tips(Wellness.body(170, 80)).contains("rice less"));
+        assertEquals(1, Wellness.foodTips(Goal.GENERAL, Wellness.body(170, 62), Set.of()).size());
+    }
+
+    private static String tips(Wellness.Body body, Wellness.Condition... conditions) {
+        return String.join(" ", Wellness.foodTips(Goal.GENERAL, body, Set.of(conditions)));
     }
 }

@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Fixed rules for BMI, health conditions and meal ideas. General guidance only, not medical advice.
+ * Fixed rules for BMI, health conditions and food tips. General guidance only, not medical advice.
  * These details are used for one answer: they are not saved and not sent to the language model.
  */
 public final class Wellness {
 
-    /** What a member eats. */
+    /** What a member eats. Each one also eats everything before it, which {@link Dish#fits} relies on. */
     public enum Food { VEG, EGG, NON_VEG }
 
     /** Health conditions that change which classes and meals are suggested. */
@@ -20,9 +20,8 @@ public final class Wellness {
     public record Body(double bmi, String band) {
     }
 
-    /** One meal idea. */
-    public record Meal(String when, String food) {
-    }
+    private static final double UNDERWEIGHT = 18.5;
+    private static final double OVERWEIGHT = 23;
 
     private Wellness() {
     }
@@ -34,13 +33,14 @@ public final class Wellness {
         }
         double metres = heightCm / 100.0;
         double bmi = Math.round(weightKg / (metres * metres) * 10) / 10.0;
-        String band = bmi < 18.5 ? "Underweight" : bmi < 23 ? "Healthy range" : bmi < 25 ? "Overweight" : "Obese range";
+        String band = bmi < UNDERWEIGHT ? "Underweight"
+                : bmi < OVERWEIGHT ? "Healthy range" : bmi < 25 ? "Overweight" : "Obese range";
         return new Body(bmi, band);
     }
 
     /** Fat loss is not planned for someone who is already underweight. */
     public static Goal safeGoal(Goal goal, Body body) {
-        return goal == Goal.FAT_LOSS && body != null && body.bmi() < 18.5
+        return goal == Goal.FAT_LOSS && body != null && body.bmi() < UNDERWEIGHT
                 ? Goal.GENERAL : goal;
     }
 
@@ -76,32 +76,29 @@ public final class Wellness {
         return notes;
     }
 
-    /** A day of simple meal ideas for the goal, followed by what to go easy on. */
-    public static List<Meal> meals(Goal goal, Food food, Set<Condition> conditions) {
-        String protein = switch (food) {
-            case VEG -> "paneer, dal or curd";
-            case EGG -> "eggs, dal or curd";
-            case NON_VEG -> "chicken, fish or eggs";
-        };
-        boolean lessSugar = conditions.contains(Condition.DIABETES);
-        String breakfast = food == Food.VEG
-                ? "Idli or vegetable poha with a bowl of curd" : "Two eggs with whole-wheat toast or idli";
-        String lunch = switch (goal) {
-            case STRENGTH -> "Rice or roti with a large serving of " + protein + " and vegetables";
-            case FAT_LOSS -> "Half a plate of vegetables, a serving of " + protein + " and a little rice or roti";
-            default -> "Roti or rice with " + protein + " and seasonal vegetables";
-        };
-        String snack = lessSugar
-                ? "Roasted chana or a handful of nuts, unsweetened buttermilk" : "A fruit with roasted chana or nuts";
-        String dinner = "A lighter plate: vegetables, " + protein + " and one or two rotis";
-        List<Meal> meals = new ArrayList<>(List.of(new Meal("Breakfast", breakfast), new Meal("Lunch", lunch),
-                new Meal("Snack", snack), new Meal("Dinner", dinner)));
+    /** How much to eat for the goal and BMI, then what to go easy on. The body may be null. */
+    public static List<String> foodTips(Goal goal, Body body, Set<Condition> conditions) {
+        List<String> tips = new ArrayList<>();
+        tips.add(switch (goal) {
+            case STRENGTH -> "Have a good source of protein at every meal, and eat within two hours after class.";
+            case FAT_LOSS -> "Fill half your plate with vegetables, and keep rice or roti to a quarter.";
+            case FLEXIBILITY -> "Keep meals light before class, and leave two hours between a meal and yoga.";
+            case GENERAL -> "Aim for a plate of half vegetables, a quarter protein and a quarter rice or roti.";
+        });
+        if (body != null && body.bmi() < UNDERWEIGHT) {
+            tips.add("Take slightly bigger portions, and add nuts or curd between meals.");
+        } else if (body != null && body.bmi() >= OVERWEIGHT) {
+            tips.add("Take one roti or a small cup of rice less than usual. Do not skip meals.");
+        }
         if (conditions.contains(Condition.HIGH_BP) || conditions.contains(Condition.HEART)) {
-            meals.add(new Meal("Go easy on", "Salt, pickles, papad and fried food"));
+            tips.add("Go easy on salt, pickles, papad and fried food.");
         }
-        if (lessSugar) {
-            meals.add(new Meal("Go easy on", "Sweets, sugary drinks and fruit juice"));
+        if (conditions.contains(Condition.DIABETES)) {
+            tips.add("Go easy on sweets, sugary drinks and fruit juice, and keep rice portions small.");
         }
-        return meals;
+        if (conditions.contains(Condition.THYROID)) {
+            tips.add("If you take thyroid tablets, ask your doctor how long to wait before eating.");
+        }
+        return tips;
     }
 }

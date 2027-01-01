@@ -30,8 +30,14 @@ export class PlanPage {
   protected readonly status = signal('');
   protected readonly planning = signal(false);
   protected readonly workouts = ['🏋️', '🧘', '🚴', '🔥', '🤸', '🏃'];
-  protected readonly steps = ['Reading this week’s classes', 'Matching workouts to your goal', 'Spacing out hard days', 'Building your week'];
+  protected readonly steps = ['Reading this week’s classes', 'Matching workouts to your goal', 'Spacing out hard days', 'Putting your menu together'];
   protected readonly step = signal(0);
+  /** Which day of the menu is open. */
+  protected readonly menuDay = signal(0);
+  protected readonly meals: Record<string, { label: string; icon: string }> = {
+    BREAKFAST: { label: 'Breakfast', icon: '🥣' }, LUNCH: { label: 'Lunch', icon: '🍛' },
+    SNACK: { label: 'Snack', icon: '🥜' }, DINNER: { label: 'Dinner', icon: '🍲' }
+  };
 
   constructor() {
     this.api.membership().then(m => this.member.set(m.active)).catch(e => this.status.set(errorMessage(e)));
@@ -82,6 +88,7 @@ export class PlanPage {
       const [plan] = await Promise.all([this.api.plan({
         goal, time: when, days: Number(days), food, heightCm, weightKg, conditions: [...this.chosen()]
       }), shown]);
+      this.menuDay.set(0);
       this.plan.set(plan);
     });
     clearInterval(ticker);

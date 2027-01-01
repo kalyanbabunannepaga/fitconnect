@@ -6,8 +6,10 @@ import com.fitconnect.booking.ClassSession;
 import com.fitconnect.llm.LlmClient;
 import com.fitconnect.plan.AiPlanner;
 import com.fitconnect.plan.Goal;
+import com.fitconnect.plan.MealService;
 import com.fitconnect.plan.PlanService;
 import com.fitconnect.plan.PlannedClasses;
+import com.fitconnect.plan.RulesMealPlanner;
 import com.fitconnect.plan.RulesPlanner;
 import com.fitconnect.plan.TimeOfDay;
 import org.junit.jupiter.api.Test;
@@ -40,7 +42,16 @@ class PlanTest {
         when(model.configured()).thenReturn(true);
         when(model.askJson(any(), any())).thenReturn(new ObjectMapper().readTree(
                 "{\"picks\":[{\"id\":99},{\"id\":1},{\"id\":2},{\"id\":3},{\"id\":4}]}"));
-        assertEquals(List.of(1L, 3L), ids(new AiPlanner(model).plan(open, Goal.GENERAL, 2).orElseThrow()));
+        assertEquals(List.of(1L, 3L),
+                ids(new AiPlanner(model, new RulesPlanner()).plan(open, Goal.GENERAL, 2).orElseThrow()));
+    }
+
+    @Test
+    void daysTheModelLeftOutAreFilledByTheRules() throws Exception {
+        when(model.configured()).thenReturn(true);
+        when(model.askJson(any(), any())).thenReturn(new ObjectMapper().readTree("{\"picks\":[{\"id\":3}]}"));
+        assertEquals(List.of(2L, 3L, 4L),
+                ids(new AiPlanner(model, new RulesPlanner()).plan(open, Goal.FAT_LOSS, 3).orElseThrow()));
     }
 
     @Test
@@ -50,11 +61,14 @@ class PlanTest {
         BookingService bookings = mock(BookingService.class);
         when(bookings.sessions()).thenReturn(open);
 
-        PlanService.Plan plan = new PlanService(bookings, List.of(new AiPlanner(model), new RulesPlanner()))
+        PlanService.Plan plan = new PlanService(bookings,
+                List.of(new AiPlanner(model, new RulesPlanner()), new RulesPlanner()),
+                new MealService(List.of(new RulesMealPlanner())))
                 .suggest("a@example.com", Goal.GENERAL, TimeOfDay.EVENING, 3,
                         new PlanService.Health(null, null, null, null));
 
         assertEquals("rules", plan.source());
+        assertEquals(7, plan.meals().days().size());
         assertEquals(List.of(2L, 3L, 4L), plan.items().stream().map(i -> i.session().id()).toList());
     }
 
