@@ -18,7 +18,7 @@ export interface ActiveMembership { email: string; validUntil: string; }
 export interface Plan {
   source: string; summary: string; items: { session: Slot; reason: string }[];
   body: { bmi: number; band: string } | null; notes: string[];
-  meals: { source: string; days: DayMenu[]; tips: string[] };
+  meals: { source: string; days: DayMenu[]; reasons: string[]; tips: string[] };
 }
 export interface DayMenu { date: string; dishes: { id: number; time: string; name: string }[]; }
 export interface PlanRequest {

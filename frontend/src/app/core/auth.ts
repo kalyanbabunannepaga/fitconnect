@@ -1,42 +1,47 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, Signal, effect, inject, signal } from '@angular/core';
 import { Observable, finalize, firstValueFrom, shareReplay, tap } from 'rxjs';
 import { Session } from './models';
 
 const KEY = 'fitconnect.session';
-/** Only a yes/no note that a login cookie should exist. It holds no token. */
+/** When the login cookie ends, so other tabs know whether to ask for it. It holds no token. */
 const REMEMBER = 'fitconnect.remember';
+
+/** A session and when it ends by this browser's clock, in milliseconds. */
+interface Login extends Session { ends: number; }
 
 /** Who is logged in. The access token stays in this tab; the refresh cookie brings the login back in new ones. */
 @Injectable({ providedIn: 'root' })
 export class Auth {
   private readonly http = inject(HttpClient);
-  private readonly current = signal<Session | null>(read());
+  private readonly current = signal<Login | null>(read());
   private renewing: Observable<Session> | null = null;
 
-  readonly session = this.current.asReadonly();
+  readonly session: Signal<Session | null> = this.current.asReadonly();
 
   constructor() {
     // The browser tells other tabs when the note is removed, so logging out in one tab logs out all of them.
     addEventListener('storage', event => {
       if (event.key === REMEMBER && event.newValue === null) this.set(null);
     });
-    // Ask the server again when the token runs out, so an idle screen is logged out on time too.
+    // The token lasts exactly as long as the login, so nothing is left to renew when it runs out.
     effect(onCleanup => {
-      const end = expiry(this.current());
-      if (!end) return;
-      const timer = setTimeout(() => this.renew().subscribe({ error: error => this.endIfRefused(error) }),
-        Math.max(end - Date.now() + 1000, 5000));
+      const login = this.current();
+      if (!login) return;
+      const timer = setTimeout(() => this.endIfOver(), Math.max(login.ends - Date.now(), 0));
       onCleanup(() => clearTimeout(timer));
     });
+    // Timers stop while a phone sleeps, so look again when the page comes back.
+    document.addEventListener('visibilitychange', () => this.endIfOver());
   }
 
   set(session: Session | null): void {
-    this.current.set(session);
+    const login = session && { ...session, ends: Date.now() + lifetime(session.token) };
+    this.current.set(login);
     try {
-      if (session) {
-        sessionStorage.setItem(KEY, JSON.stringify(session));
-        localStorage.setItem(REMEMBER, '1');
+      if (login) {
+        sessionStorage.setItem(KEY, JSON.stringify(login));
+        localStorage.setItem(REMEMBER, String(login.ends));
       } else {
         sessionStorage.removeItem(KEY);
         localStorage.removeItem(REMEMBER);
@@ -47,11 +52,24 @@ export class Auth {
   /** Logs back in from the refresh cookie when this tab has no session yet. */
   async restore(): Promise<void> {
     try {
-      if (this.current() || !localStorage.getItem(REMEMBER)) return;
+      const ends = localStorage.getItem(REMEMBER);
+      if (this.current() || !ends) return;
+      if (Number(ends) <= Date.now()) {
+        this.set(null);
+        return;
+      }
       await firstValueFrom(this.renew());
     } catch (error) {
       this.endIfRefused(error);
     }
+  }
+
+  /** Logs out once the time is up, without sending requests the server would refuse. Says whether it did. */
+  endIfOver(): boolean {
+    const login = this.current();
+    if (!login || login.ends > Date.now()) return false;
+    this.set(null);
+    return true;
   }
 
   /** Only the server saying no ends the login. A restart or a lost connection does not. */
@@ -75,19 +93,17 @@ export class Auth {
   }
 }
 
-/** When the access token stops working, in milliseconds. */
-function expiry(session: Session | null): number | null {
-  try {
-    const claims = JSON.parse(atob(session!.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return claims.exp * 1000;
-  } catch {
-    return null;
-  }
+/** How long a new token lasts, in milliseconds. A length is right even when this device's clock is wrong. */
+function lifetime(token: string): number {
+  const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  return (claims.exp - claims.iat) * 1000;
 }
 
-function read(): Session | null {
+/** The login this tab had before a reload, unless it has ended since. */
+function read(): Login | null {
   try {
-    return JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+    const login: Login | null = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+    return login && login.ends > Date.now() ? login : null;
   } catch {
     return null;
   }

@@ -8,14 +8,14 @@ import com.fitconnect.plan.DayMenu;
 import com.fitconnect.plan.Dish;
 import com.fitconnect.plan.DishList;
 import com.fitconnect.plan.Goal;
+import com.fitconnect.plan.MealChoices;
 import com.fitconnect.plan.MealService;
 import com.fitconnect.plan.RulesMealPlanner;
-import com.fitconnect.plan.WeekMenu;
 import com.fitconnect.plan.Wellness;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.function.IntFunction;
@@ -32,39 +32,55 @@ import static org.mockito.Mockito.when;
 /** A week of food: varied, right for the member, and safe whatever the language model answers. */
 class MealTest {
 
-    private static final LocalDate START = LocalDate.of(2027, 1, 1);
+    private static final Wellness.Body THIN = Wellness.body(175, 50);
+    private static final Wellness.Body HEALTHY = Wellness.body(175, 65);
+    private static final Wellness.Body HEAVY = Wellness.body(175, 90);
     private final RulesMealPlanner rules = new RulesMealPlanner();
     private final LlmClient model = mock(LlmClient.class);
     private final MealService service = new MealService(List.of(new AiMealPlanner(model, rules), rules));
 
     @Test
-    void everyWeekIsVariedAndFitsWhatTheMemberEats() {
+    void everyMemberGetsSevenDifferentDishesForEachMeal() {
         for (Wellness.Food food : Wellness.Food.values()) {
             for (Goal goal : Goal.values()) {
-                List<Dish> dishes = dishes(rules.week(START, goal, food).orElseThrow().days());
-                assertEquals(28, dishes.stream().distinct().count(), goal + " " + food);
-                assertTrue(dishes.stream().allMatch(dish -> dish.fits(food)), goal + " " + food);
+                // Every condition at once is the shortest list anyone can get.
+                for (Set<Wellness.Condition> conditions : List.of(Set.<Wellness.Condition>of(),
+                        Set.of(Wellness.Condition.values()))) {
+                    List<Dish> dishes = week(goal, food, null, conditions);
+                    assertEquals(28, dishes.stream().distinct().count(), goal + " " + food + conditions);
+                    assertTrue(dishes.stream().allMatch(dish -> dish.fits(food)), goal + " " + food);
+                }
             }
         }
     }
 
     @Test
-    void goalAndFoodChangeTheMenu() {
-        WeekMenu strength = rules.week(START, Goal.STRENGTH, Wellness.Food.VEG).orElseThrow();
-        assertNotEquals(strength, rules.week(START, Goal.FAT_LOSS, Wellness.Food.VEG).orElseThrow());
-        assertNotEquals(strength, rules.week(START, Goal.STRENGTH, Wellness.Food.EGG).orElseThrow());
-        assertNotEquals(rules.week(START, Goal.STRENGTH, Wellness.Food.EGG),
-                rules.week(START, Goal.STRENGTH, Wellness.Food.NON_VEG));
+    void goalFoodAndBodyTypeEachChangeTheMenu() {
+        List<Dish> healthy = week(Goal.GENERAL, Wellness.Food.EGG, HEALTHY, Set.of());
+        List<Dish> heavy = week(Goal.GENERAL, Wellness.Food.EGG, HEAVY, Set.of());
+        List<Dish> thin = week(Goal.GENERAL, Wellness.Food.EGG, THIN, Set.of());
+
+        assertNotEquals(healthy, week(Goal.STRENGTH, Wellness.Food.EGG, HEALTHY, Set.of()));
+        assertNotEquals(healthy, week(Goal.GENERAL, Wellness.Food.VEG, HEALTHY, Set.of()));
+        assertNotEquals(healthy, heavy);
+        assertNotEquals(healthy, thin);
+        assertTrue(count(heavy, Dish.Style.LIGHT) > count(healthy, Dish.Style.LIGHT));
+        assertTrue(count(thin, Dish.Style.PROTEIN) > count(healthy, Dish.Style.PROTEIN));
     }
 
     @Test
-    void noSweetDishForDiabetes() {
-        for (Goal goal : Goal.values()) {
-            for (Wellness.Food food : Wellness.Food.values()) {
-                assertFalse(dishes(service.suggest(goal, food, null, Set.of(Wellness.Condition.DIABETES)).days())
-                        .stream().anyMatch(Dish::sweet), goal + " " + food);
-            }
-        }
+    void healthConditionsLeaveOutDishes() {
+        assertLeftOut(Wellness.Condition.DIABETES, Dish.Tag.SWEET, Dish.Tag.RICE);
+        assertLeftOut(Wellness.Condition.HIGH_BP, Dish.Tag.RICH);
+        assertLeftOut(Wellness.Condition.HEART, Dish.Tag.RICH);
+        assertLeftOut(Wellness.Condition.THYROID, Dish.Tag.SOY);
+    }
+
+    @Test
+    void theMemberIsToldWhyTheseDishesWereChosen() {
+        String reasons = String.join(" ", service.suggest(Goal.GENERAL, Wellness.Food.EGG, HEAVY,
+                Set.of(Wellness.Condition.DIABETES, Wellness.Condition.KNEE_PAIN)).reasons());
+        assertTrue(reasons.contains("lighter dishes") && reasons.contains("Diabetes") && reasons.contains("knee pain"));
     }
 
     @Test
@@ -98,9 +114,9 @@ class MealTest {
         ArgumentCaptor<String> question = ArgumentCaptor.forClass(String.class);
         verify(model).askJson(any(), question.capture());
         String sent = question.getValue().toLowerCase();
-        assertFalse(sent.contains("diabetes") || sent.contains("thyroid") || sent.contains("bmi"));
-        // Sweet dishes are still listed, so the list itself gives nothing away.
-        assertTrue(sent.contains("guava"));
+        for (String secret : List.of("diabetes", "thyroid", "bmi", "27.7", "overweight")) {
+            assertFalse(sent.contains(secret), secret);
+        }
     }
 
     private void answer(IntFunction<String> day) throws Exception {
@@ -114,7 +130,25 @@ class MealTest {
     }
 
     private static int veg(Dish.Time time, int day) {
-        return DishList.forFood(Wellness.Food.VEG).stream().filter(dish -> dish.time() == time).toList().get(day).id();
+        return MealChoices.of(Goal.GENERAL, Wellness.Food.VEG, null, Set.of()).get(time).get(day).id();
+    }
+
+    /** A week from the rules, because the model is not configured in these tests. */
+    private List<Dish> week(Goal goal, Wellness.Food food, Wellness.Body body, Set<Wellness.Condition> conditions) {
+        return dishes(service.suggest(goal, food, body, conditions).days());
+    }
+
+    private void assertLeftOut(Wellness.Condition condition, Dish.Tag... tags) {
+        for (Wellness.Food food : Wellness.Food.values()) {
+            for (Goal goal : Goal.values()) {
+                assertTrue(MealChoices.of(goal, food, HEALTHY, Set.of(condition)).values().stream()
+                        .flatMap(List::stream).allMatch(dish -> Collections.disjoint(dish.tags(), List.of(tags))));
+            }
+        }
+    }
+
+    private static long count(List<Dish> dishes, Dish.Style style) {
+        return dishes.stream().filter(dish -> dish.style() == style).count();
     }
 
     private static List<Dish> dishes(List<DayMenu> days) {

@@ -140,6 +140,10 @@
               }
             </ul>
           }
+          <h3 class="h6">Why these dishes</h3>
+          <ul class="ps-3 mb-3">
+            @for (reason of p.meals.reasons; track reason) { <li>{{ reason }}</li> }
+          </ul>
           <h3 class="h6">Tips for you</h3>
           <ul class="ps-3 mb-3">
             @for (tip of p.meals.tips; track tip) { <li>{{ tip }}</li> }

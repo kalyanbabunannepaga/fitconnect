@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
@@ -18,14 +19,15 @@ public class RulesMealPlanner implements MealPlanner {
     private static final int STEP = 3;
 
     @Override
-    public Optional<WeekMenu> week(LocalDate start, Goal goal, Wellness.Food food) {
-        List<List<Dish>> best = Arrays.stream(Dish.Time.values())
-                .map(time -> DishList.best(time, goal, food, DAYS)).toList();
+    public Optional<WeekMenu> week(LocalDate start, Map<Dish.Time, List<Dish>> choices) {
         List<DayMenu> days = IntStream.range(0, DAYS).mapToObj(start::plusDays)
-                .map(date -> new DayMenu(date, best.stream()
-                        .map(dishes -> dishes.get(Math.floorMod(date.toEpochDay() * STEP, dishes.size())))
-                        .toList()))
+                .map(date -> new DayMenu(date, Arrays.stream(Dish.Time.values())
+                        .map(time -> turn(choices.get(time), date)).toList()))
                 .toList();
         return Optional.of(new WeekMenu("rules", days));
+    }
+
+    private static Dish turn(List<Dish> dishes, LocalDate date) {
+        return dishes.get(Math.floorMod(date.toEpochDay() * STEP, Math.min(DAYS, dishes.size())));
     }
 }

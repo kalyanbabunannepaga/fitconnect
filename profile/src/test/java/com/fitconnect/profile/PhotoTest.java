@@ -32,4 +32,9 @@ class PhotoTest {
         photos.save(id, null);
         assertThat(photos.find(id)).isNull();
     }
+
+    @Test
+    void aDeletedAccountIsNotFoundInsteadOfAServerError() {
+        assertThatThrownBy(() -> photos.find(-1)).isInstanceOf(ApiException.class).hasMessage("Account not found");
+    }
 }

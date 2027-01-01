@@ -40,8 +40,7 @@ public final class Wellness {
 
     /** Fat loss is not planned for someone who is already underweight. */
     public static Goal safeGoal(Goal goal, Body body) {
-        return goal == Goal.FAT_LOSS && body != null && body.bmi() < UNDERWEIGHT
-                ? Goal.GENERAL : goal;
+        return goal == Goal.FAT_LOSS && underweight(body) ? Goal.GENERAL : goal;
     }
 
     /** Whether a class is left out because of a condition. */
@@ -76,6 +75,16 @@ public final class Wellness {
         return notes;
     }
 
+    /** Whether the BMI is below the healthy range. False when it is not known. */
+    public static boolean underweight(Body body) {
+        return body != null && body.bmi() < UNDERWEIGHT;
+    }
+
+    /** Whether the BMI is above the healthy range. False when it is not known. */
+    public static boolean overweight(Body body) {
+        return body != null && body.bmi() >= OVERWEIGHT;
+    }
+
     /** How much to eat for the goal and BMI, then what to go easy on. The body may be null. */
     public static List<String> foodTips(Goal goal, Body body, Set<Condition> conditions) {
         List<String> tips = new ArrayList<>();
@@ -85,9 +94,9 @@ public final class Wellness {
             case FLEXIBILITY -> "Keep meals light before class, and leave two hours between a meal and yoga.";
             case GENERAL -> "Aim for a plate of half vegetables, a quarter protein and a quarter rice or roti.";
         });
-        if (body != null && body.bmi() < UNDERWEIGHT) {
+        if (underweight(body)) {
             tips.add("Take slightly bigger portions, and add nuts or curd between meals.");
-        } else if (body != null && body.bmi() >= OVERWEIGHT) {
+        } else if (overweight(body)) {
             tips.add("Take one roti or a small cup of rice less than usual. Do not skip meals.");
         }
         if (conditions.contains(Condition.HIGH_BP) || conditions.contains(Condition.HEART)) {

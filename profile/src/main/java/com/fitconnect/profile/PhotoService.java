@@ -20,10 +20,15 @@ public class PhotoService {
         this.db = db;
     }
 
-    /** The picture as a data URL, or null if the member has none. */
+    /**
+     * The picture as a data URL, or null if the member has none.
+     *
+     * @throws ApiException if the account was deleted while its login was still open
+     */
     public String find(long accountId) {
         return db.sql("select photo from app_user where id = ?").param(accountId)
-                .query((row, number) -> Optional.ofNullable(row.getString(1))).single().orElse(null);
+                .query((row, number) -> Optional.ofNullable(row.getString(1))).optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Account not found")).orElse(null);
     }
 
     /**

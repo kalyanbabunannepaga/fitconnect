@@ -12,6 +12,8 @@ fi
 
 bash create-env.sh &&
 docker compose -p fitconnect -f docker-compose.yml -f docker-compose.server.yml up -d --build &&
+# Replaced containers can swap addresses, and the gateway remembers the old ones until it restarts.
+docker compose -p fitconnect -f docker-compose.yml -f docker-compose.server.yml restart gateway &&
 echo "Waiting for https://$SITE_ADDRESS ..." &&
 curl -sf -o /dev/null --retry 60 --retry-delay 3 --retry-all-errors "https://$SITE_ADDRESS/api/sessions" &&
 echo "Started. Open https://$SITE_ADDRESS (the admin login is in .env)" ||
