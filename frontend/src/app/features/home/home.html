@@ -18,7 +18,8 @@
               <span class="d-block h3 mb-0">{{ time(s.startsAt) }}</span>
               <span class="d-block small text-body-secondary mb-3">{{ day(s.startsAt) }}</span>
               <span class="d-block fw-semibold">{{ s.title }}</span>
-              <span class="d-block small text-body-secondary">Coach {{ s.trainer }} · {{ s.capacity - s.booked }} spots</span>
+              <span class="d-block small text-body-secondary">Coach {{ s.trainer }}</span>
+              <span class="d-block small text-body-secondary">{{ s.capacity - s.booked }} spots left</span>
             </span>
           </a>
         </div>
@@ -33,7 +34,7 @@
     @for (c of classes; track c.name) {
       <div class="col-md-6 col-lg-4">
         <article class="card glass h-100">
-          <div class="card-body p-4">
+          <div class="card-body">
             <h3 class="h5">{{ c.name }}</h3>
             <p class="text-body-secondary">{{ c.text }}</p>
             <p class="small mb-0">Coach {{ c.coach }}</p>

@@ -11,7 +11,7 @@
 
 <div class="row g-3">
   <div class="col-lg-8">
-<ul class="nav nav-pills gap-2 mb-3" aria-label="Day">
+<ul class="nav nav-pills day-strip gap-2 mb-3" aria-label="Day">
   @for (d of days(); track d) {
     <li class="nav-item">
       <button type="button" class="nav-link text-nowrap" [class.active]="d === current()"
@@ -44,7 +44,7 @@
           @if (held().has(s.id)) {
             <span class="badge rounded-pill text-bg-success">✓ You're booked</span>
           } @else if (!admin()) {
-            <button type="button" class="btn btn-sm btn-primary" [disabled]="busy() || s.booked >= s.capacity" (click)="book(s)">
+            <button type="button" class="btn btn-sm btn-primary phone-wide" [disabled]="busy() || s.booked >= s.capacity" (click)="book(s)">
               {{ s.booked >= s.capacity ? 'Full' : member() === false ? 'Members only' : 'Book · ₹299' }}
             </button>
           }

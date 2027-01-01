@@ -42,16 +42,18 @@
         </div>
         <fieldset>
           <legend class="fs-6">Any health conditions?</legend>
+          <div class="conditions">
           @for (c of conditions; track c.value) {
-            <label class="form-check form-check-inline">
+            <label class="form-check">
               <input #box type="checkbox" class="form-check-input" [checked]="chosen().has(c.value)" (change)="toggle(c.value, box.checked)">
               <span class="form-check-label">{{ c.label }}</span>
             </label>
           }
-          <label class="form-check form-check-inline">
+          <label class="form-check">
             <input #noneBox type="checkbox" class="form-check-input" [checked]="none()" (change)="noConditions(noneBox.checked)">
             <span class="form-check-label">None of these</span>
           </label>
+          </div>
           <p class="form-text mb-0">All details are needed. For adults. Health details are not saved or sent to the AI.</p>
         </fieldset>
         <button type="submit" class="btn btn-primary go" [disabled]="busy() || member() !== true">
@@ -85,7 +87,7 @@
       </div>
     } @else if (plan(); as p) {
       <p class="summary mb-2">{{ p.summary }}
-        <span class="badge text-bg-light ms-1">{{ p.source === 'ai' ? 'Picked by AI' : 'Picked by gym rules' }}</span>
+        <span class="badge text-bg-secondary ms-1">{{ p.source === 'ai' ? 'Picked by AI' : 'Picked by gym rules' }}</span>
       </p>
       @if (p.body; as b) {
         <div class="card glass mb-3"><div class="card-body">Your BMI is <strong>{{ b.bmi }}</strong> ({{ b.band }}). BMI is a rough guide only.</div></div>
@@ -99,12 +101,12 @@
         @for (i of p.items; track i.session.id; let n = $index) {
           <div class="card glass pick" [style.animation-delay.ms]="n * 140">
             <div class="card-body d-flex flex-wrap align-items-center gap-3">
-              <span class="me-auto">
+              <span class="row-text">
                 <span class="d-block fw-semibold">{{ i.session.title }}</span>
                 <span class="d-block small">{{ day(i.session.startsAt) }}, {{ time(i.session.startsAt) }} · Coach {{ i.session.trainer }}</span>
                 <span class="d-block small text-body-secondary">{{ i.reason }}</span>
               </span>
-              <button type="button" class="btn btn-sm" [class.btn-primary]="!booked().has(i.session.id)"
+              <button type="button" class="btn btn-sm phone-wide" [class.btn-primary]="!booked().has(i.session.id)"
                       [class.btn-success]="booked().has(i.session.id)" [class.done]="booked().has(i.session.id)"
                       [disabled]="busy() || booked().has(i.session.id)"
                       (click)="book(i.session)">{{ booked().has(i.session.id) ? '✓ Booked' : 'Book · ₹299' }}</button>

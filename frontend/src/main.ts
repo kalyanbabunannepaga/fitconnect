@@ -6,6 +6,9 @@ import { App } from './app/app';
 import { routes } from './app/app.routes';
 import { Auth } from './app/core/auth';
 import { authInterceptor } from './app/core/auth.interceptor';
+import { followSystemTheme } from './app/core/theme';
+
+followSystemTheme();
 
 bootstrapApplication(App, { providers: [
     provideHttpClient(withInterceptors([authInterceptor])),

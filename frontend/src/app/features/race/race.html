@@ -1,12 +1,12 @@
 <div class="card glass text-center">
-  <div class="card-body p-4 p-md-5">
+  <div class="card-body p-md-5">
     <h1 class="h2">200 people. 20 seats.</h1>
     <p class="text-body-secondary">Everyone taps Book at the same moment. Exactly 20 should get in.</p>
 
-    <div class="row my-4" aria-live="polite">
-      <div class="col"><strong class="d-block display-5 fw-semibold text-primary">{{ confirmed() }}</strong>seats held</div>
-      <div class="col"><strong class="d-block display-5 fw-semibold">{{ rejected() }}</strong>turned away</div>
-      <div class="col"><strong class="d-block display-5 fw-semibold">{{ result() ? result()!.millis + ' ms' : '–' }}</strong>server time</div>
+    <div class="row flex-nowrap gx-2 my-4" aria-live="polite">
+      <div class="col"><strong class="d-block display-5 fw-semibold text-primary">{{ confirmed() }}</strong><span class="small text-nowrap">seats held</span></div>
+      <div class="col"><strong class="d-block display-5 fw-semibold">{{ rejected() }}</strong><span class="small text-nowrap">turned away</span></div>
+      <div class="col"><strong class="d-block display-5 fw-semibold">{{ result() ? result()!.millis + ' ms' : '–' }}</strong><span class="small text-nowrap">server time</span></div>
     </div>
 
     <div class="dots mb-4" aria-hidden="true">

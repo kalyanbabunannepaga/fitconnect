@@ -8,7 +8,7 @@
   <div class="col-lg-7">
     <section class="card glass h-100">
       <div class="card-body">
-        <h2 class="h5">Member messages</h2>
+        <h2 class="h5 mb-3">Member messages</h2>
         <div class="list-group mb-3">
           @for (t of threads(); track t.userId) {
             <button type="button" class="list-group-item list-group-item-action" [class.active]="t.userId === open()" (click)="select(t.userId)">
@@ -35,7 +35,7 @@
   <div class="col-lg-5">
     <section class="card glass h-100">
       <div class="card-body">
-        <h2 class="h5">Add a class slot</h2>
+        <h2 class="h5 mb-3">Add a class slot</h2>
         <form [formGroup]="slot" (ngSubmit)="addSlot()" class="vstack gap-3" novalidate>
           <div>
             <label class="form-label" for="slot-title">Class</label>
@@ -66,7 +66,7 @@
 
 <section class="card glass">
   <div class="card-body">
-    <h2 class="h5">Message delivery</h2>
+    <h2 class="h5 mb-3">Message delivery</h2>
     <p>@for (c of events()?.outbox ?? []; track c.status) { <span class="badge text-bg-secondary me-2">{{ c.status }}: {{ c.total }}</span> }</p>
     <ul class="list-group list-group-flush">
       @for (n of events()?.delivered ?? []; track n.id) {

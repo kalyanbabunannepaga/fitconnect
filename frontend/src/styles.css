@@ -13,10 +13,44 @@
   --bs-secondary-color: rgb(29 29 31 / .8);
   --bs-border-radius: .75rem;
   --bs-border-radius-lg: 1rem;
+  --field-bg: rgb(255 255 255 / .6);
+  --field-edge: rgb(29 29 31 / .16);
+  --panel-bg: #fff;
+  --page-bg: linear-gradient(135deg, #cfe6ff, #e9dcff 50%, #ffe3d6);
   --glass-bg: linear-gradient(135deg, rgb(255 255 255 / .58), rgb(255 255 255 / .28));
   --glass-edge: rgb(255 255 255 / .85);
   --glass-shadow: 0 8px 32px rgb(31 45 90 / .10), inset 0 1px 0 rgb(255 255 255 / .8);
+  --lift-shadow: 0 2px 6px rgb(31 45 90 / .06), 0 18px 40px -12px rgb(31 45 90 / .22), inset 0 1px 0 rgb(255 255 255 / .9);
 }
+
+/* Dark mode. core/theme.ts sets the attribute from the device setting, and Bootstrap's own dark colours use it too. */
+[data-bs-theme=dark] {
+  --bs-link-color: #7db8ff;
+  --bs-link-color-rgb: 125, 184, 255;
+  --bs-body-color: #f2f2f7;
+  --bs-body-color-rgb: 242, 242, 247;
+  --bs-body-bg: #14122b;
+  --bs-secondary-color: rgb(242 242 247 / .78);
+  --field-bg: rgb(255 255 255 / .1);
+  --field-edge: rgb(255 255 255 / .22);
+  --panel-bg: #24213f;
+  --page-bg: linear-gradient(135deg, #10203f, #1d1638 50%, #2d1a2a);
+  --glass-bg: linear-gradient(135deg, rgb(44 40 76 / .72), rgb(32 29 58 / .6));
+  --glass-edge: rgb(255 255 255 / .14);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / .3);
+  --lift-shadow: 0 18px 40px -12px rgb(0 0 0 / .5);
+}
+[data-bs-theme=dark] .text-primary { color: #7db8ff !important; }
+[data-bs-theme=dark] .text-gradient { background-image: linear-gradient(90deg, #6cb2ff, #b594ff 55%, #ff8aa5); }
+[data-bs-theme=dark] body::before, [data-bs-theme=dark] body::after { opacity: .55; }
+[data-bs-theme=dark] body { background: var(--page-bg) fixed; }
+[data-bs-theme=dark] .btn-outline-primary { --bs-btn-color: #9ccaff; --bs-btn-border-color: #5b9fe8; }
+[data-bs-theme=dark] .btn-outline-secondary { --bs-btn-color: #d5d5de; --bs-btn-border-color: #8e8e9c; }
+[data-bs-theme=dark] .btn-outline-danger { --bs-btn-color: #ff9aa5; --bs-btn-border-color: #e0606e; }
+[data-bs-theme=dark] .link-danger { color: #ff9aa5 !important; }
+[data-bs-theme=dark] .dots i { background: #55526f; }
+[data-bs-theme=dark] .dots i.in { background: #4da3ff; }
+[data-bs-theme=dark] .dots i.out { background: #3a3752; }
 
 body { min-height: 100vh; letter-spacing: -.01em; }
 /* Glass needs something behind it: clear-edged colour circles that drift slowly and blur through the panels. */
@@ -26,7 +60,7 @@ body::before {
     radial-gradient(circle at 16% 26%, #9fd0ff 0, #3b9dff 13vmax, transparent calc(13vmax + 2px)),
     radial-gradient(circle at 82% 20%, #d3b0ff 0, #a866ff 11vmax, transparent calc(11vmax + 2px)),
     radial-gradient(circle at 70% 78%, #ffc3a8 0, #ff8a5c 14vmax, transparent calc(14vmax + 2px)),
-    linear-gradient(135deg, #cfe6ff, #e9dcff 50%, #ffe3d6);
+    var(--page-bg);
   animation: drift 18s ease-in-out infinite alternate;
 }
 body::after {
@@ -46,10 +80,10 @@ h1, h2, h3, .navbar-brand { font-weight: 700; letter-spacing: -.025em; }
   border: 1px solid var(--glass-edge);
   box-shadow: var(--glass-shadow);
 }
-.card.glass, .modal-content.glass { --bs-card-border-radius: 1.25rem; border-radius: 1.25rem; }
+.card.glass, .modal-content.glass { --bs-card-spacer-x: 1.25rem; --bs-card-spacer-y: 1.25rem; --bs-card-border-radius: 1.25rem; border-radius: 1.25rem; }
 .card-header, .card-footer { background: transparent; }
 /* A pop-up sits on a dark backdrop, so it needs to be more solid to stay readable. */
-.modal-content.glass { --glass-bg: rgb(255 255 255 / .86); }
+.modal-content.glass { --glass-bg: var(--panel-bg); }
 .glass-bar { border-width: 0 0 1px; box-shadow: none; }
 .navbar-brand { color: var(--bs-body-color); }
 .navbar .nav-link.active { font-weight: 600; }
@@ -74,7 +108,32 @@ h1, h2, h3, .navbar-brand { font-weight: 700; letter-spacing: -.025em; }
   --bs-btn-active-bg: #0058b0; --bs-btn-active-border-color: #0058b0;
 }
 .nav-pills { --bs-nav-pills-border-radius: 980px; --bs-nav-pills-link-active-bg: #0066cc; --bs-nav-link-color: var(--bs-body-color); }
-.form-control, .form-select { background-color: rgb(255 255 255 / .55); border-color: rgb(255 255 255 / .9); }
+.form-control, .form-select { background-color: var(--field-bg); border-color: var(--field-edge); }
+.form-control::placeholder { color: var(--bs-secondary-color); }
+.form-check-input:not(:checked) { background-color: var(--field-bg); border-color: var(--bs-secondary-color); }
+
+/* A row of text with its buttons: the buttons sit on the right, and share the width below the text on a phone. */
+.row-text { flex: 1 1 9rem; min-width: 0; }
+.row-actions { display: flex; align-items: center; gap: .5rem; }
+
+/* Rows inside a card start where the card's heading starts. */
+.card-body > .list-group-flush > .list-group-item { padding-inline: 0; }
+.card-body > .list-group:not(.list-group-flush) { --bs-list-group-bg: var(--field-bg); --bs-list-group-border-color: var(--field-edge); }
+
+/* The seats field: label and number look like one control. */
+.seats {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2rem; padding: 0 .35rem 0 .9rem;
+  border: 1px solid var(--field-edge); border-radius: 980px; background: var(--field-bg);
+  color: var(--bs-secondary-color); font-size: .875rem; font-weight: 500;
+  transition: border-color .2s, box-shadow .2s;
+}
+.seats:hover { border-color: #5b9fe8; }
+.seats:focus-within { border-color: #5b9fe8; box-shadow: 0 0 0 .2rem rgb(0 102 204 / .25); }
+.seats input {
+  width: 3.25rem; padding: .15rem .25rem; border: 0; border-radius: 980px; outline: 0; background: rgb(0 102 204 / .14);
+  color: var(--bs-body-color); font-size: 1rem; font-weight: 600; text-align: center; appearance: textfield;
+}
+.seats input::-webkit-inner-spin-button, .seats input::-webkit-outer-spin-button { margin: 0; appearance: none; }
 
 .display-hero { font-size: clamp(2.75rem, 9vw, 6rem); line-height: 1.02; letter-spacing: -.045em; }
 .text-gradient { background: linear-gradient(90deg, #0066cc, #8a4fff 55%, #e8456b); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -91,7 +150,7 @@ h1, h2, h3, .navbar-brand { font-weight: 700; letter-spacing: -.025em; }
 .fab { width: 3.75rem; height: 3.75rem; display: grid; place-items: center; padding: 0; border-radius: 50%; font-size: 2rem; }
 .bot-avatar { width: 2.5rem; height: 2.5rem; align-items: center; justify-content: center; border-radius: 50%; background: var(--bs-primary); color: #fff; font-size: 1.5rem; }
 .bot { position: fixed; right: 1rem; bottom: 1rem; z-index: 1030; width: min(25rem, calc(100vw - 2rem)); height: min(38rem, calc(100dvh - 2rem)); }
-.bot.glass { --glass-bg: rgb(255 255 255 / .62); }
+.bot.glass { --glass-bg: color-mix(in srgb, var(--panel-bg) 72%, transparent); }
 .bot .chat { flex: 1; max-height: none; overscroll-behavior: contain; }
 @media (max-width: 500px) {
   .bot { inset: 0; width: auto; height: auto; }
@@ -105,20 +164,19 @@ h1, h2, h3, .navbar-brand { font-weight: 700; letter-spacing: -.025em; }
 
 /* Floating sections: a deep, soft shadow, a gentle entrance and a small lift on hover. */
 main .card.glass, main .list-group.glass {
-  box-shadow: 0 2px 6px rgb(31 45 90 / .06), 0 18px 40px -12px rgb(31 45 90 / .22), inset 0 1px 0 rgb(255 255 255 / .9);
+  box-shadow: var(--lift-shadow);
   transition: translate .25s ease, box-shadow .25s ease;
   animation: rise .45s ease backwards;
 }
 @media (hover: hover) {
   main .card.glass:hover, main .list-group.glass:hover {
     translate: 0 -4px;
-    box-shadow: 0 4px 10px rgb(31 45 90 / .08), 0 30px 55px -14px rgb(31 45 90 / .30), inset 0 1px 0 rgb(255 255 255 / .9);
   }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 
 /* The top bar floats above the page. */
-.glass-bar { top: .75rem; margin: .75rem .75rem 0; border-width: 1px; border-radius: 1.75rem; box-shadow: 0 10px 30px -10px rgb(31 45 90 / .25), inset 0 1px 0 rgb(255 255 255 / .9); }
+.glass-bar { top: .75rem; margin: .75rem .75rem 0; border-width: 1px; border-radius: 1.75rem; box-shadow: var(--glass-shadow); }
 
 /* Tabs: tinted on hover, filled when selected. */
 .navbar .navbar-nav .nav-link { padding: .4rem .9rem; border: 0; border-radius: 980px; transition: background-color .2s, color .2s, box-shadow .2s; }
@@ -126,9 +184,72 @@ main .card.glass, main .list-group.glass {
 .navbar .navbar-nav .nav-link.active { background: var(--bs-primary); color: #fff; font-weight: 600; box-shadow: 0 6px 16px -4px rgb(0 102 204 / .55); }
 .nav-pills .nav-link:not(.active):hover { background: rgb(0 102 204 / .10); }
 .nav-pills .nav-link.active { box-shadow: 0 6px 16px -4px rgb(0 102 204 / .55); }
-@media (max-width: 991px) { .navbar .navbar-nav { padding-top: .5rem; } }
+
+.booking-move { width: auto; padding-left: 1rem; border-radius: 980px; }
+
+/*
+ * Tablets and phones: the menu is a panel that floats under the bar, so opening it never moves the page.
+ * Only opacity and transform change, which phones can animate smoothly. Hidden links cannot get the focus.
+ */
+@media (max-width: 991px) {
+  .navbar .navbar-collapse {
+    display: block; position: absolute; top: calc(100% + .5rem); inset-inline: 0; padding: .5rem .75rem .75rem;
+    max-height: calc(100dvh - 6.5rem); overflow-y: auto; overscroll-behavior: contain;
+    background: var(--panel-bg); border-radius: 1.5rem; box-shadow: 0 18px 40px -12px rgb(31 45 90 / .35);
+    visibility: hidden; opacity: 0; transform: translateY(-.75rem) scale(.98); transform-origin: top;
+    transition: opacity .2s ease, transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s .28s;
+  }
+  .navbar .navbar-collapse.show { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+  .navbar .navbar-nav { padding-top: 0; }
+  .navbar .navbar-nav .nav-link { padding-block: .65rem; }
+  .navbar .navbar-nav .btn { width: 100%; margin-top: .5rem; }
+}
+
+/* Touch screens: controls are at least 44px tall. Fields use 16px text, because iPhones zoom in on anything smaller. */
+@media (pointer: coarse), (max-width: 767px) {
+  .btn, .form-control, .form-select, .nav-pills .nav-link, .navbar-toggler, .seats { min-height: 2.75rem; }
+  a.btn { display: inline-flex; align-items: center; justify-content: center; }
+  .btn-sm { --bs-btn-padding-x: 1rem; --bs-btn-font-size: .9375rem; }
+  .form-control, .form-select { font-size: 1rem; }
+  .form-check-input { width: 1.35em; height: 1.35em; margin-top: .1em; }
+  .form-check { padding-block: .35rem; padding-left: 1.9em; }
+  .form-check .form-check-input { margin-left: -1.9em; }
+  .btn-close { padding: .85rem; }
+  .navbar-brand { padding-block: .5rem !important; }
+}
+
+/* Touch screens: a still, softer background keeps text readable and scrolling smooth. */
+@media (pointer: coarse), (max-width: 767px) {
+  body::before, body::after { animation: none; }
+  body::before {
+    background:
+      radial-gradient(circle at 16% 26%, rgb(59 157 255 / .35), transparent 26vmax),
+      radial-gradient(circle at 82% 20%, rgb(168 102 255 / .32), transparent 24vmax),
+      radial-gradient(circle at 70% 78%, rgb(255 138 92 / .30), transparent 28vmax),
+      var(--page-bg);
+  }
+  body::after { background: radial-gradient(circle at 30% 72%, rgb(39 211 195 / .22), transparent 20vmax); }
+}
+
+@media (max-width: 767px) {
+  /* The days stay on one line that slides sideways. The faded edge shows there are more. */
+  .day-strip {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin-inline: -.75rem; padding: .25rem 3rem .75rem .75rem;
+    mask-image: linear-gradient(to right, #000 calc(100% - 3.5rem), transparent);
+  }
+  .day-strip::-webkit-scrollbar { display: none; }
+
+  .phone-wide, .row-actions { width: 100%; }
+  .row-actions > * { flex: 1 1 0; }
+  .row-actions > .booking-move { flex: 2 1 0; min-width: 0; }
+  .display-5 { font-size: 1.5rem; white-space: nowrap; }
+  .dots { gap: 3px; }
+  .fab { width: 3.25rem; height: 3.25rem; font-size: 1.65rem; }
+  body:has(.bot) { overflow: hidden; }
+}
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .bot.glass { --glass-bg: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass, .bot.glass { --glass-bg: var(--panel-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
