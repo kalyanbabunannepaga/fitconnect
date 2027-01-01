@@ -308,7 +308,6 @@ main:focus { outline: none; }
 /* With the iPhone or iPad keyboard up, the chat being typed in fits what is still visible, reply box included. */
 .keyboard-open:has(.chat-panel.typing) .navbar { visibility: hidden; }
 .keyboard-open .chat-panel.typing .chat { min-height: 0; }
-.keyboard-open .chat-panel.typing .chat-note { display: none; }
 .keyboard-open .talk > .chat-panel.typing { height: max(12rem, calc(var(--view-height) - .5rem)); min-height: 0; }
 .keyboard-open .chat-panel.typing .chat-tall { height: max(6rem, calc(var(--view-height) - 9rem)); }
 .keyboard-open .bot { top: var(--view-top); bottom: auto; height: var(--view-height); }

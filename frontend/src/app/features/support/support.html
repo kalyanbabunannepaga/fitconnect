@@ -13,7 +13,6 @@
             <p class="text-body-secondary text-center m-auto">Ask about memberships, payments or class timings.</p>
           }
         </div>
-        @if (automatic()) { <p class="chat-note small text-body-secondary mb-2">An AI assistant replies first; the front desk can read the chat and answer too.</p> }
         <form class="input-group" (submit)="$event.preventDefault(); send()">
           <input class="form-control" aria-label="Message" placeholder="Type a message" maxlength="1000" [formControl]="draft">
           <button type="submit" class="btn btn-primary" (mousedown)="$event.preventDefault()" [disabled]="sending()">Send</button>

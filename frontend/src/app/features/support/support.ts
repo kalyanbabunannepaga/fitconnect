@@ -21,7 +21,6 @@ export class Support {
   protected readonly day = day;
   protected readonly time = time;
   private readonly api = inject(Api);
-  protected readonly automatic = signal(false);
   protected readonly questions = [
     'Can I change the time of a class I booked?',
     'My payment went through but the booking is not showing.',
@@ -36,7 +35,6 @@ export class Support {
   protected readonly draft = new FormControl('', { nonNullable: true });
 
   constructor() {
-    this.api.config().then(c => this.automatic.set(c.assistant === 'ai')).catch(() => { /* each AI reply is labelled anyway */ });
     poll(15_000, async () => this.desk.set(await this.api.deskPresence()));
   }
 
