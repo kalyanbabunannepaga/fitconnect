@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api } from '../../../core/api';
 import { errorMessage } from '../../../core/errors';
+import { Timetable } from '../../../core/timetable';
 
 /** Adds one class to the timetable. */
 @Component({
@@ -12,6 +13,7 @@ import { errorMessage } from '../../../core/errors';
 })
 export class AdminSlotForm {
   private readonly api = inject(Api);
+  private readonly timetable = inject(Timetable);
   protected readonly status = signal('');
   protected readonly adding = signal(false);
   protected readonly slot = inject(FormBuilder).nonNullable.group({
@@ -32,6 +34,7 @@ export class AdminSlotForm {
     try {
       await this.api.addSlot({ ...value, startsAt: new Date(value.startsAt).toISOString() });
       this.slot.reset();
+      this.timetable.changed();
       this.status.set('Slot added.');
     } catch (e) {
       this.status.set(errorMessage(e));

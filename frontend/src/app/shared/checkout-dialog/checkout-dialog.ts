@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { Checkout, Due } from '../../core/checkout';
 import { errorMessage } from '../../core/errors';
 import { ModalFocus } from '../modal-focus/modal-focus';
@@ -21,6 +24,11 @@ export class CheckoutDialog {
   protected readonly problem = signal('');
 
   constructor() {
+    // Leaving the page closes the window as Escape would, so it never sits on top of another page.
+    inject(Router).events.pipe(filter(e => e instanceof NavigationStart), takeUntilDestroyed()).subscribe(() => {
+      const due = this.checkout.due();
+      if (due) this.escape(due);
+    });
     effect(() => {
       this.checkout.due();
       untracked(() => {

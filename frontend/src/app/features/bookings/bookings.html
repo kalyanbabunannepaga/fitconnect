@@ -45,7 +45,7 @@
           <p class="small fw-semibold text-warning-emphasis mb-0 mt-1">Pay within {{ left(b.payBy) }} or the seat goes to the next person.</p>
         }
       </div>
-      <span class="badge rounded-pill" [class]="b.status === 'CONFIRMED' ? 'text-bg-success' : 'text-bg-secondary'">{{ b.status }}</span>
+      <span class="badge rounded-pill" [class]="b.status === 'CONFIRMED' ? 'text-bg-success' : 'text-bg-secondary'">{{ statusName(b.status) }}</span>
       @if (b.status === 'CONFIRMED' || b.status === 'PENDING') {
       <div class="row-actions">
       @if (b.status === 'PENDING') { <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="pay(b)">Pay now</button> }

@@ -47,6 +47,12 @@ export class Bookings {
     refreshLive(() => this.load());
   }
 
+  /** The stored state in the words a member reads. */
+  protected statusName(status: string): string {
+    const names: Record<string, string> = { PENDING: 'Payment due', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled', EXPIRED: 'Expired' };
+    return names[status] ?? status;
+  }
+
   /** Time left to pay for a held seat, as m:ss. */
   protected left(payBy: string): string {
     const seconds = Math.max(0, Math.floor((Date.parse(payBy) - this.now()) / 1000));

@@ -7,21 +7,25 @@
         <label class="form-label" for="slot-title">Class</label>
         <input id="slot-title" class="form-control" formControlName="title" placeholder="Morning Yoga"
                [class.is-invalid]="slot.controls.title.touched && slot.controls.title.invalid">
+        <div class="invalid-feedback">Enter the class name.</div>
       </div>
       <div>
         <label class="form-label" for="slot-trainer">Coach</label>
         <input id="slot-trainer" class="form-control" formControlName="trainer"
                [class.is-invalid]="slot.controls.trainer.touched && slot.controls.trainer.invalid">
+        <div class="invalid-feedback">Enter the coach's name.</div>
       </div>
       <div>
         <label class="form-label" for="slot-start">Starts</label>
         <input id="slot-start" type="datetime-local" class="form-control" formControlName="startsAt"
                [class.is-invalid]="slot.controls.startsAt.touched && slot.controls.startsAt.invalid">
+        <div class="invalid-feedback">Pick a date and time.</div>
       </div>
       <div>
         <label class="form-label" for="slot-spots">Spots</label>
         <input id="slot-spots" type="number" class="form-control" formControlName="capacity"
                [class.is-invalid]="slot.controls.capacity.touched && slot.controls.capacity.invalid">
+        <div class="invalid-feedback">Enter a number from 1 to 200.</div>
       </div>
       <button type="submit" class="btn btn-primary" [disabled]="adding()">Add slot</button>
     </form>

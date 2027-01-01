@@ -18,7 +18,7 @@
       }
     </div>
     </div>
-    <div class="col-md-8 d-flex flex-column">
+    <div class="col-md-8 d-flex flex-column chat-panel">
     @if (current(); as member) {
       <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
         <span class="fw-semibold">{{ member.name }}</span>
@@ -31,7 +31,7 @@
       </div>
       <form class="input-group" (submit)="$event.preventDefault(); reply()">
         <input class="form-control" aria-label="Reply" placeholder="Reply" maxlength="1000" [formControl]="answer">
-        <button type="submit" class="btn btn-primary" [disabled]="sending()">Send</button>
+        <button type="submit" class="btn btn-primary" (mousedown)="$event.preventDefault()" [disabled]="sending()">Send</button>
       </form>
     } @else {
       <p class="text-body-secondary m-auto py-4">Choose a member to read their chat.</p>

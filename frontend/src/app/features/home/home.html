@@ -20,7 +20,7 @@
               <span class="d-block small text-body-secondary mb-3">{{ day(s.startsAt) }}</span>
               <span class="d-block fw-semibold">{{ s.title }}</span>
               <span class="d-block small text-body-secondary">Coach {{ s.trainer }}</span>
-              <span class="d-block small text-body-secondary">{{ s.capacity - s.booked }} spots left</span>
+              <span class="d-block small text-body-secondary">{{ s.capacity === s.booked ? 'Full' : s.capacity - s.booked + (s.capacity - s.booked === 1 ? ' spot left' : ' spots left') }}</span>
             </span>
           </a>
         </div>

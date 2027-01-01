@@ -168,6 +168,11 @@ h1, h2, h3, .navbar-brand { font-weight: 700; letter-spacing: -.025em; }
   .talk-side { overflow-y: auto; }
   .talk-side > * { flex-shrink: 0; }
 }
+/* A phone held sideways: the chat, from its heading to the reply box, fits one screen under the menu bar. */
+@media (max-height: 500px) {
+  .talk > :first-child { height: calc(100dvh - 5.5rem); min-height: 17rem; scroll-margin-top: 5rem; }
+  .talk .chat-fill { min-height: 0; }
+}
 /* The front desk chat has its own Send button where the floating assistant would sit on top of it. */
 body:has(app-support) .fab { display: none; }
 /* Green and grey are unreadable on the blue of the chosen chat, so presence takes the row's own colour there. */
@@ -294,4 +299,19 @@ main .card.glass, main .list-group.glass {
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (prefers-reduced-transparency: reduce) {
   .glass, .bot.glass { --glass-bg: var(--panel-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* Only keyboard users see it, on the first Tab. It moves past the menu to the page. */
+.skip-link:focus { position: fixed; top: .5rem; left: .5rem; z-index: 1080; }
+main:focus { outline: none; }
+
+/* With the iPhone or iPad keyboard up, the chat being typed in fits what is still visible, reply box included. */
+.keyboard-open:has(.chat-panel.typing) .navbar { visibility: hidden; }
+.keyboard-open .chat-panel.typing .chat { min-height: 0; }
+.keyboard-open .chat-panel.typing .chat-note { display: none; }
+.keyboard-open .talk > .chat-panel.typing { height: max(12rem, calc(var(--view-height) - .5rem)); min-height: 0; }
+.keyboard-open .chat-panel.typing .chat-tall { height: max(6rem, calc(var(--view-height) - 9rem)); }
+.keyboard-open .bot { top: var(--view-top); bottom: auto; height: var(--view-height); }
+@media (min-width: 768px) {
+  .keyboard-open .bot { top: calc(var(--view-top) + .5rem); height: min(38rem, calc(var(--view-height) - 1rem)); }
 }

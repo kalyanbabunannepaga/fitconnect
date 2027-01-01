@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Api } from '../../../core/api';
 import { errorMessage } from '../../../core/errors';
 import { Demand, NewSlot } from '../../../core/models';
-import { poll } from '../../../core/poll';
+import { pollAndWatch } from '../../../core/poll';
+import { Timetable } from '../../../core/timetable';
 import { day, time } from '../../../shared/format';
 
 /** Which classes fill up, and a one-tap way to add a slot where they do. */
@@ -13,6 +14,7 @@ import { day, time } from '../../../shared/format';
 })
 export class AdminDemand {
   private readonly api = inject(Api);
+  private readonly timetable = inject(Timetable);
   protected readonly day = day;
   protected readonly time = time;
   protected readonly classes = signal<Demand[] | null>(null);
@@ -20,7 +22,7 @@ export class AdminDemand {
   protected readonly busy = signal(false);
 
   constructor() {
-    poll(15_000, () => this.load());
+    pollAndWatch(15_000, this.timetable.changes, () => this.load());
   }
 
   protected async add(slot: NewSlot): Promise<void> {
@@ -28,6 +30,7 @@ export class AdminDemand {
     this.busy.set(true);
     try {
       await this.api.addSlot(slot);
+      this.timetable.changed();
       this.status.set(`Added ${slot.title} on ${day(slot.startsAt)}, ${time(slot.startsAt)}.`);
     } catch (e) {
       this.status.set(errorMessage(e));

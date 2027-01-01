@@ -1,5 +1,5 @@
 @if (open()) {
-  <div class="card glass bot" role="dialog" aria-label="Gym assistant" (keydown.escape)="open.set(false)">
+  <div class="card glass bot chat-panel" role="dialog" aria-label="Gym assistant" (keydown.escape)="open.set(false)">
     <div class="card-header d-flex justify-content-between align-items-center">
       <div class="d-flex align-items-center gap-2">
         <app-assistant-icon class="bot-avatar" />
@@ -26,7 +26,7 @@
       <div class="card-footer">
         <form class="input-group" (submit)="send($event, box)">
           <input #box class="form-control" aria-label="Message" placeholder="Type a message" maxlength="500" autocomplete="off">
-          <button type="submit" class="btn btn-primary" [disabled]="busy()">Send</button>
+          <button type="submit" class="btn btn-primary" (mousedown)="$event.preventDefault()" [disabled]="busy()">Send</button>
         </form>
       </div>
     }

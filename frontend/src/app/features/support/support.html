@@ -1,5 +1,5 @@
 <div class="row talk g-3">
-  <div class="col-lg-8">
+  <div class="col-lg-8 chat-panel">
     <div class="card glass h-100">
       <div class="card-body d-flex flex-column">
         <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
@@ -13,10 +13,10 @@
             <p class="text-body-secondary text-center m-auto">Ask about memberships, payments or class timings.</p>
           }
         </div>
-        <p class="small text-body-secondary mb-2">This chat is saved on this device only.@if (automatic()) { An AI assistant replies first; the front desk can read the chat and answer too.}</p>
+        <p class="chat-note small text-body-secondary mb-2">This chat is saved on this device only.@if (automatic()) { An AI assistant replies first; the front desk can read the chat and answer too.}</p>
         <form class="input-group" (submit)="$event.preventDefault(); send()">
           <input class="form-control" aria-label="Message" placeholder="Type a message" maxlength="1000" [formControl]="draft">
-          <button type="submit" class="btn btn-primary" [disabled]="sending()">Send</button>
+          <button type="submit" class="btn btn-primary" (mousedown)="$event.preventDefault()" [disabled]="sending()">Send</button>
         </form>
         @if (error()) { <p class="text-danger small mt-2 mb-0" role="alert">{{ error() }}</p> }
       </div>

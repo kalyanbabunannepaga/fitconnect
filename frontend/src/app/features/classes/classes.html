@@ -39,7 +39,7 @@
                 <p class="mb-1">Ends {{ end(s.startsAt, c.minutes) }}. Bring: {{ c.bring }}.</p>
               </details>
             }
-            <p class="small text-body-secondary mb-1">Coach {{ s.trainer }} · {{ s.capacity - s.booked }} of {{ s.capacity }} spots left</p>
+            <p class="small text-body-secondary mb-1">Coach {{ s.trainer }} · {{ s.capacity - s.booked }} of {{ s.capacity }} {{ s.capacity === 1 ? 'spot' : 'spots' }} left</p>
             @if (s.booked > 0) {
               <div class="progress" role="progressbar" [attr.aria-label]="'Seats filled in ' + s.title"
                    [attr.aria-valuenow]="s.booked" aria-valuemin="0" [attr.aria-valuemax]="s.capacity">

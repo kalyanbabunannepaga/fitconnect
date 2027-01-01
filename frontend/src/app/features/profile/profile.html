@@ -38,7 +38,7 @@
             </div>
             <div class="w-100 text-start">
               @if (m.active) {
-                <p class="mb-2"><strong>{{ daysLeft() }} days</strong> of membership left, until {{ day(m.validUntil!) }}</p>
+                <p class="mb-2"><strong>{{ daysLeft() }} {{ daysLeft() === 1 ? 'day' : 'days' }}</strong> of membership left, until {{ day(m.validUntil!) }}</p>
                 <div class="progress" role="progressbar" aria-label="Days left" [attr.aria-valuenow]="daysLeft()" aria-valuemin="0" [attr.aria-valuemax]="m.days">
                   <div class="progress-bar" [style.width.%]="100 * daysLeft() / m.days"></div>
                 </div>

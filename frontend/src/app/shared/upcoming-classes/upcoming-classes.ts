@@ -14,11 +14,12 @@ import { day, time } from '../format';
 export class UpcomingClasses {
   protected readonly day = day;
   protected readonly time = time;
-  protected readonly slots = signal<Slot[]>([]);
+  protected readonly slots = signal<Slot[] | null>(null);
+  protected readonly failed = signal(false);
 
   constructor() {
     inject(Api).slots()
       .then(slots => this.slots.set(slots.filter(s => s.booked < s.capacity).slice(0, 4)))
-      .catch(() => { /* the timetable page shows errors */ });
+      .catch(() => this.failed.set(true));
   }
 }

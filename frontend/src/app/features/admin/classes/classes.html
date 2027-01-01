@@ -11,7 +11,7 @@
           </span>
           <div class="row-actions">
           <label class="seats">Seats
-            <input #seats type="number" inputmode="numeric" min="1" max="200" [value]="s.capacity" (change)="resize(s, seats.value)">
+            <input #seats type="number" inputmode="numeric" min="1" max="200" [value]="s.capacity" (change)="resize(s, seats)">
           </label>
           <button type="button" class="btn btn-sm btn-outline-danger" (click)="cancel(s)">Cancel class</button>
           </div>
